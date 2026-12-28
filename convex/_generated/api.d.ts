@@ -13,6 +13,9 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
+import type * as lib_auth from "../lib/auth.js";
+import type * as lib_dates from "../lib/dates.js";
+import type * as lib_errors from "../lib/errors.js";
 import type * as lib_validators from "../lib/validators.js";
 
 /**
@@ -24,6 +27,9 @@ import type * as lib_validators from "../lib/validators.js";
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  "lib/auth": typeof lib_auth;
+  "lib/dates": typeof lib_dates;
+  "lib/errors": typeof lib_errors;
   "lib/validators": typeof lib_validators;
 }>;
 export declare const api: FilterApi<
