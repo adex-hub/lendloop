@@ -2,6 +2,7 @@
 import { convexTest } from "convex-test";
 import { expect, vi } from "vitest";
 import { api, internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import type { ErrorCode } from "./lib/errors";
 import schema from "./schema";
 
@@ -52,6 +53,35 @@ export async function createNeighborhood() {
   const admin = await signUpAdmin(t, "Ada");
   const toolId = await owner.as.mutation(api.tools.create, DRILL);
   return { t, owner, borrower, stranger, admin, toolId };
+}
+
+export async function requestLoan(
+  person: Person,
+  toolId: Id<"tools">,
+  startDate: string,
+  endDate: string,
+) {
+  return await person.as.mutation(api.loans.request, {
+    toolId,
+    startDate,
+    endDate,
+  });
+}
+
+export async function getLoan(t: Backend, loanId: Id<"loans">) {
+  const loan = await t.run((ctx) => ctx.db.get("loans", loanId));
+  if (loan === null) throw new Error("Loan not found");
+  return loan;
+}
+
+export async function getEventTypes(t: Backend, loanId: Id<"loans">) {
+  const events = await t.run((ctx) =>
+    ctx.db
+      .query("loanEvents")
+      .withIndex("by_loan", (q) => q.eq("loanId", loanId))
+      .collect(),
+  );
+  return events.map((event) => event.type);
 }
 
 // Checks the error code, so a test cannot pass because of an unrelated failure.

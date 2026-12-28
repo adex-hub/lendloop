@@ -5,6 +5,10 @@ import {
   DRILL,
   expectDenied,
   FIRST_PAGE,
+  getEventTypes,
+  getLoan,
+  requestLoan,
+  setDay,
   TODAY,
 } from "./test.setup";
 
@@ -21,6 +25,24 @@ describe("listPublic", () => {
     expect(await t.query(api.tools.listPublic, {})).toEqual([
       { name: "Cordless drill", category: "power_tools" },
     ]);
+  });
+
+  test("hides tools that are out, overdue or removed", async () => {
+    const { t, owner, borrower, toolId } = await createNeighborhood();
+    const loanId = await requestLoan(borrower, toolId, TODAY, "2027-03-12");
+    expect(await t.query(api.tools.listPublic, {})).toHaveLength(1);
+
+    await owner.as.mutation(api.loans.approve, { loanId });
+    expect(await t.query(api.tools.listPublic, {})).toEqual([]);
+
+    setDay("2027-03-20");
+    expect(await t.query(api.tools.listPublic, {})).toEqual([]);
+
+    await owner.as.mutation(api.loans.markReturned, { loanId });
+    expect(await t.query(api.tools.listPublic, {})).toHaveLength(1);
+
+    await owner.as.mutation(api.tools.remove, { toolId });
+    expect(await t.query(api.tools.listPublic, {})).toEqual([]);
   });
 });
 
@@ -47,6 +69,25 @@ describe("browse", () => {
       category: "camping",
     });
     expect(page.map((tool) => tool.name)).toEqual(["Tent"]);
+  });
+
+  test("shows booked dates without saying who booked them", async () => {
+    const { owner, borrower, stranger, toolId } = await createNeighborhood();
+    const loanId = await requestLoan(borrower, toolId, "2027-03-15", "2027-03-16");
+    await owner.as.mutation(api.loans.approve, { loanId });
+
+    const before = await stranger.as.query(api.tools.browse, args);
+    expect(before.page[0]).toMatchObject({
+      isAvailable: true,
+      bookedRanges: [{ startDate: "2027-03-15", endDate: "2027-03-16" }],
+    });
+    expect(JSON.stringify(before)).not.toContain(borrower.id);
+
+    const during = await stranger.as.query(api.tools.browse, {
+      ...args,
+      today: "2027-03-15",
+    });
+    expect(during.page[0].isAvailable).toBe(false);
   });
 
   test("denied when signed out, or signed in without a profile", async () => {
@@ -135,6 +176,44 @@ describe("update", () => {
 });
 
 describe("remove", () => {
+  test("the owner can delete, which declines pending requests", async () => {
+    const { t, owner, borrower, toolId } = await createNeighborhood();
+    const loanId = await requestLoan(borrower, toolId, TODAY, TODAY);
+    await owner.as.mutation(api.tools.remove, { toolId });
+
+    expect((await getLoan(t, loanId)).status).toBe("declined");
+    expect(await getEventTypes(t, loanId)).toEqual(["requested", "declined"]);
+    await expectDenied(
+      requestLoan(borrower, toolId, TODAY, TODAY),
+      "NOT_FOUND",
+    );
+    await expectDenied(
+      owner.as.mutation(api.tools.remove, { toolId }),
+      "NOT_FOUND",
+    );
+  });
+
+  test("past requests still show the deleted tool's name", async () => {
+    const { owner, borrower, toolId } = await createNeighborhood();
+    await requestLoan(borrower, toolId, TODAY, TODAY);
+    await owner.as.mutation(api.tools.remove, { toolId });
+    expect(await borrower.as.query(api.loans.listMyRequests, {})).toMatchObject([
+      { toolName: "Cordless drill", status: "declined" },
+    ]);
+  });
+
+  test("blocked while the tool is booked or out, allowed after return", async () => {
+    const { owner, borrower, toolId } = await createNeighborhood();
+    const loanId = await requestLoan(borrower, toolId, TODAY, TODAY);
+    await owner.as.mutation(api.loans.approve, { loanId });
+    await expectDenied(
+      owner.as.mutation(api.tools.remove, { toolId }),
+      "TOOL_ON_LOAN",
+    );
+    await owner.as.mutation(api.loans.markReturned, { loanId });
+    await owner.as.mutation(api.tools.remove, { toolId });
+  });
+
   test("denied for other users and signed-out visitors", async () => {
     const { t, stranger, toolId } = await createNeighborhood();
     await expectDenied(
