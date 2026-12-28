@@ -34,7 +34,29 @@ export async function signUpAdmin(t: Backend, givenName: string) {
   return admin;
 }
 
+export type Person = Awaited<ReturnType<typeof signUp>>;
+
+export const DRILL = {
+  name: "Cordless drill",
+  category: "power_tools",
+  condition: "good",
+  description: "18V, two batteries.",
+} as const;
+
+// An owner with a listed drill, a borrower, an uninvolved neighbor, an admin.
+export async function createNeighborhood() {
+  const t = createBackend();
+  const owner = await signUp(t, "Olu");
+  const borrower = await signUp(t, "Bea");
+  const stranger = await signUp(t, "Sam");
+  const admin = await signUpAdmin(t, "Ada");
+  const toolId = await owner.as.mutation(api.tools.create, DRILL);
+  return { t, owner, borrower, stranger, admin, toolId };
+}
+
 // Checks the error code, so a test cannot pass because of an unrelated failure.
 export async function expectDenied(action: Promise<unknown>, code: ErrorCode) {
   await expect(action).rejects.toMatchObject({ data: { code } });
 }
+
+export const FIRST_PAGE = { numItems: 50, cursor: null };
