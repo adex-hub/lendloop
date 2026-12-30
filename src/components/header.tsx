@@ -12,6 +12,7 @@ import { stageOf } from "@/lib/loans";
 import { useToday } from "@/lib/use-today";
 import { api } from "../../convex/_generated/api";
 import { LoadBoundary } from "./load-boundary";
+import { Logo } from "./logo";
 
 type NavLink = { href: string; label: string; short: string; also?: string };
 
@@ -28,8 +29,8 @@ export function Header() {
     <>
       <header className="border-b border-line">
         <div className="mx-auto max-w-300 px-4 md:px-5 flex min-h-14.5 items-center gap-7 md:min-h-17">
-          <Link className="text-[23px] font-bold tracking-[-0.03em]" href="/">
-            LendLoop
+          <Link className="flex-none" href="/">
+            <Logo />
           </Link>
           <Authenticated>
             <MemberNav />
