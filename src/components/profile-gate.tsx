@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
+import { Blank, SkeletonRows } from "./ui";
 
 // Signing in to Clerk does not create a LendLoop profile, so this does it, and
 // picks up name changes on later visits. Render it inside <Authenticated>: the
@@ -26,10 +27,13 @@ export function ProfileGate({ children }: { children: ReactNode }) {
   if (me) return children;
   if (failed) {
     return (
-      <div role="alert">
-        <p>We couldn’t set up your profile.</p>
+      <Blank
+        title="We couldn’t set up your profile"
+        body="You are signed in, but LendLoop couldn’t save your name."
+      >
         <button
           type="button"
+          className="btn btn-primary"
           onClick={() => {
             setFailed(false);
             setAttempt((n) => n + 1);
@@ -37,8 +41,8 @@ export function ProfileGate({ children }: { children: ReactNode }) {
         >
           Try again
         </button>
-      </div>
+      </Blank>
     );
   }
-  return <p role="status">Setting up your profile…</p>;
+  return <SkeletonRows />;
 }
