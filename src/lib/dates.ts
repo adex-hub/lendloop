@@ -9,8 +9,9 @@ import {
   isIsoDate,
   MAX_DAYS_AHEAD,
   MAX_LOAN_DAYS,
-  rangesOverlap,
 } from "../../convex/lib/dates";
+
+export { isBooked, occupied } from "../../convex/lib/dates";
 
 // Days are stored as "YYYY-MM-DD" text, because a loan is for a day and not a
 // moment in one time zone. < and > compare them. date-fns does the arithmetic,
@@ -43,22 +44,6 @@ export function formatRange({ startDate, endDate }: DateRange): string {
   const sameMonth = startDate.slice(0, 7) === endDate.slice(0, 7);
   const from = sameMonth ? Number(startDate.slice(8)) : shortDay(startDate);
   return `${from} to ${shortDay(endDate)}`;
-}
-
-// An overdue tool is still at the borrower's, so it is taken up to today.
-export function occupied(range: DateRange, today: string): DateRange {
-  return {
-    startDate: range.startDate,
-    endDate: range.endDate < today ? today : range.endDate,
-  };
-}
-
-export function isBooked(
-  booked: DateRange[],
-  wanted: DateRange,
-  today: string,
-): boolean {
-  return booked.some((range) => rangesOverlap(occupied(range, today), wanted));
 }
 
 // What is wrong with the chosen dates, or null if they can be requested. This
