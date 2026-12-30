@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p convex",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "prepare": "husky"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
@@ -23,6 +24,8 @@
     "sonner": "^2.0.8"
   },
   "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "@convex-dev/eslint-plugin": "^6.0.1",
     "@edge-runtime/vm": "^5.0.0",
     "@tailwindcss/turbopack": "4.3.3",
@@ -32,6 +35,7 @@
     "convex-test": "^0.0.76",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "husky": "^9.1.7",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vite": "^8.4.6",

@@ -57,6 +57,9 @@ npm run lint
 npm test
 ```
 
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org),
+such as `feat: add borrow requests`. A Git hook rejects anything else.
+
 ## Where things are
 
 - `convex/schema.ts`: the tables and why they look the way they do
