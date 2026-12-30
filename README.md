@@ -46,6 +46,25 @@ accounts, and Node 22 or later.
    npm run dev
    ```
 
+## Demo data
+
+An empty board is hard to try out. This adds six neighbors, about 30 tools and
+some requests around your account, so you can approve, decline and return things
+yourself. Sign in once first, then copy your `_id` from the first command:
+
+```bash
+npx convex data users
+npx convex run demo:seed '{"userId": "..."}'
+```
+
+Everything it adds says "demo". Nobody is behind those neighbors, so they never
+answer. Dates count from the day you run it; run it again to refresh them. To
+remove it all, along with any requests made for demo tools:
+
+```bash
+npx convex run demo:clear
+```
+
 ## Checks
 
 These need no accounts or keys:
