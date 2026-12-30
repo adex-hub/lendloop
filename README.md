@@ -76,6 +76,8 @@ npm run lint
 npm test
 ```
 
+They also run on GitHub for every pull request and every push to `main`.
+
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org),
 such as `feat: add borrow requests`. A Git hook rejects anything else.
 
