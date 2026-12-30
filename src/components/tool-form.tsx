@@ -12,7 +12,7 @@ import {
 } from "@/lib/tools";
 import { useAction } from "@/lib/use-action";
 import { button } from "./button";
-import { Dialog } from "./dialog";
+import { Dialog, DialogActions } from "./dialog";
 import { CATEGORY_PICTURE, PICTURES, ToolPicture } from "./tool-picture";
 import { ErrorNote } from "./ui";
 
@@ -212,7 +212,10 @@ export function ToolForm({ tool, onSave, onDone, onClose }: ToolFormProps) {
         </div>
 
         <ErrorNote error={error} />
-        <div className="flex flex-wrap gap-2.5">
+        <DialogActions>
+          <button type="button" className={button()} onClick={onClose}>
+            Cancel
+          </button>
           <button
             type="submit"
             className={button({ tone: "primary" })}
@@ -220,10 +223,7 @@ export function ToolForm({ tool, onSave, onDone, onClose }: ToolFormProps) {
           >
             {busy ? "Saving…" : tool ? "Save changes" : "List this tool"}
           </button>
-          <button type="button" className={button()} onClick={onClose}>
-            Cancel
-          </button>
-        </div>
+        </DialogActions>
       </form>
     </Dialog>
   );

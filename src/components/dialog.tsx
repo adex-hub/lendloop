@@ -48,6 +48,15 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   );
 }
 
+// On the right, with the main button last. On phones they share the full width.
+export function DialogActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap justify-end gap-2.5 max-sm:*:flex-1">
+      {children}
+    </div>
+  );
+}
+
 type ConfirmDialogProps = {
   title: string;
   children: ReactNode;
@@ -78,7 +87,10 @@ export function ConfirmDialog({
     <Dialog title={title} onClose={onClose}>
       {children}
       <ErrorNote error={error} />
-      <div className="flex flex-wrap gap-2.5">
+      <DialogActions>
+        <button type="button" className={button()} onClick={onClose}>
+          {keep}
+        </button>
         <button
           type="button"
           className={button({ tone: danger ? "danger" : "primary" })}
@@ -89,10 +101,7 @@ export function ConfirmDialog({
         >
           {busy ? busyLabel : confirm}
         </button>
-        <button type="button" className={button()} onClick={onClose}>
-          {keep}
-        </button>
-      </div>
+      </DialogActions>
     </Dialog>
   );
 }
