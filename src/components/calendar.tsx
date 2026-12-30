@@ -1,6 +1,7 @@
 "use client";
 
 import clsx from "clsx";
+import { useState } from "react";
 import { enGB } from "date-fns/locale";
 import {
   DayButton,
@@ -47,13 +48,17 @@ function dayColor(day: DayButtonProps["modifiers"]): string {
   }
   if (day.range_start || day.range_end)
     return "bg-act font-semibold text-white";
-  if (day.range_middle) return "bg-pick";
+  if (day.range_middle || day.preview) return "bg-pick";
   if (day.disabled) return "text-mute";
   return "hover:bg-wash";
 }
 
 function dayShape(day: DayButtonProps["modifiers"]): string {
   if (day.booked || day.range_middle) return "";
+  if (day.preview) {
+    if (day.range_start) return "rounded-l-[10px]";
+    return day.previewEnd ? "rounded-r-[10px]" : "";
+  }
   if (day.range_start && !day.range_end) return "rounded-l-[10px]";
   if (day.range_end && !day.range_start) return "rounded-r-[10px]";
   return "rounded-[10px]";
@@ -67,6 +72,8 @@ function Day(props: DayButtonProps) {
         "h-10.5 w-full tabular-nums",
         dayColor(props.modifiers),
         dayShape(props.modifiers),
+        props.modifiers.today &&
+          "relative after:absolute after:bottom-1.5 after:left-1/2 after:size-1 after:-translate-x-1/2 after:rounded-full after:bg-current",
       )}
     />
   );
@@ -84,6 +91,7 @@ function isPickingLastDay(dates: DateRange, today: string): boolean {
 // React DayPicker works in Date objects and the app in "YYYY-MM-DD" text, so
 // this is where the two meet.
 export function Calendar({ dates, onChange, booked, today }: CalendarProps) {
+  const [hovered, setHovered] = useState("");
   const firstDay = toDate(today);
   const lastDay = toDate(addDays(lastStartDay(today), MAX_LOAN_DAYS - 1));
   const start = dates.startDate ? toDate(dates.startDate) : undefined;
@@ -93,7 +101,12 @@ export function Calendar({ dates, onChange, booked, today }: CalendarProps) {
     return { from: toDate(startDate), to: toDate(endDate) };
   });
 
+  // While you pick the last day, show the range you would get.
   const isPickingLast = isPickingLastDay(dates, today);
+  const preview =
+    isPickingLast && !dates.endDate && hovered > dates.startDate
+      ? { from: start, to: toDate(hovered) }
+      : undefined;
 
   // A day before the first one starts again.
   function choose(day: string) {
@@ -116,7 +129,13 @@ export function Calendar({ dates, onChange, booked, today }: CalendarProps) {
       selected={{ from: start, to: end ?? start }}
       onSelect={(_range, clicked) => choose(toDay(clicked))}
       disabled={[{ before: firstDay }, { after: lastDay }, ...taken]}
-      modifiers={{ booked: taken }}
+      modifiers={{
+        booked: taken,
+        preview,
+        previewEnd: preview?.to,
+      }}
+      onDayMouseEnter={(date) => setHovered(toDay(date))}
+      onDayMouseLeave={() => setHovered("")}
       classNames={classNames}
       components={{ DayButton: Day }}
       labels={{
