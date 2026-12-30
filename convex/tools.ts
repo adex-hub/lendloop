@@ -1,15 +1,19 @@
+import {
+  paginationOptsValidator,
+  paginationResultValidator,
+} from "convex/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireUser } from "./lib/auth";
-import { assertIsoDate, toIsoDate } from "./lib/dates";
+import { assertIsoDate, isBooked, toIsoDate } from "./lib/dates";
 import { fail } from "./lib/errors";
 import { getActiveLoans } from "./lib/loans";
 import { getListedTool, removeListing } from "./lib/tools";
 import { toolCategory, toolCondition, toolPicture } from "./lib/validators";
 
 const PUBLIC_LIST_LIMIT = 100;
-const LIST_LIMIT = 200;
+const MY_LIST_LIMIT = 200;
 
 const toolFields = {
   name: v.string(),
@@ -127,14 +131,27 @@ async function forNeighbors(
 // `today` is the viewer's local date. It only affects what is displayed; the
 // rules in the mutations use the server's clock.
 //
-// One capped list, not pages: the screen puts tools that are free on the chosen
-// dates first, and it cannot sort tools it has not loaded.
+// Booked tools are dropped after the page is read, since no index can answer
+// "free on these dates". So a page can come back short, or empty, with more
+// still to come: `isDone` says when to stop, not the number of tools.
 export const browse = query({
-  args: { today: v.string(), category: v.optional(toolCategory) },
-  returns: v.array(v.object(toolForNeighbors)),
-  handler: async (ctx, { today, category }) => {
+  args: {
+    today: v.string(),
+    category: v.optional(toolCategory),
+    // Only tools that are free on all of these days.
+    freeDuring: v.optional(
+      v.object({ startDate: v.string(), endDate: v.string() }),
+    ),
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: paginationResultValidator(v.object(toolForNeighbors)),
+  handler: async (ctx, { today, category, freeDuring, paginationOpts }) => {
     const user = await requireUser(ctx);
     assertIsoDate(today);
+    if (freeDuring) {
+      assertIsoDate(freeDuring.startDate);
+      assertIsoDate(freeDuring.endDate);
+    }
 
     const listed =
       category === undefined
@@ -146,10 +163,16 @@ export const browse = query({
             .withIndex("by_status_and_category", (q) =>
               q.eq("status", "listed").eq("category", category),
             );
-    const tools = await listed.order("desc").take(LIST_LIMIT);
-    return await Promise.all(
-      tools.map((tool) => forNeighbors(ctx, tool, user, today)),
+    const result = await listed.order("desc").paginate(paginationOpts);
+    const tools = await Promise.all(
+      result.page.map((tool) => forNeighbors(ctx, tool, user, today)),
     );
+    return {
+      ...result,
+      page: freeDuring
+        ? tools.filter((tool) => !isBooked(tool.bookedRanges, freeDuring, today))
+        : tools,
+    };
   },
 });
 
@@ -180,7 +203,7 @@ export const listMine = query({
         q.eq("ownerId", user._id).eq("status", "listed"),
       )
       .order("desc")
-      .take(LIST_LIMIT);
+      .take(MY_LIST_LIMIT);
     return await Promise.all(
       tools.map((tool) => withAvailability(ctx, tool, today)),
     );

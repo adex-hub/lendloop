@@ -19,6 +19,7 @@ import { api } from "../../convex/_generated/api";
 import { button } from "./button";
 import { ConfirmDialog } from "./dialog";
 import { LoadBoundary } from "./load-boundary";
+import { LoadMore } from "./load-more";
 import { LoanStatus } from "./loan-status";
 import { ToolRow } from "./tool-row";
 import { Blank, ErrorNote, PageHead, SkeletonRows } from "./ui";
@@ -73,35 +74,9 @@ export function AdminTabs({ children }: { children: ReactNode }) {
   );
 }
 
-type LoadMoreProps = {
-  hasNextPage: boolean;
-  isFetchingNextPage: boolean;
-  fetchNextPage: () => void;
-};
-
-function LoadMore({
-  hasNextPage,
-  isFetchingNextPage,
-  fetchNextPage,
-}: LoadMoreProps) {
-  if (!hasNextPage) return null;
-  return (
-    <button
-      type="button"
-      className={clsx(button(), "mt-5")}
-      aria-disabled={isFetchingNextPage}
-      onClick={() => {
-        if (!isFetchingNextPage) fetchNextPage();
-      }}
-    >
-      {isFetchingNextPage ? "Loading…" : "Show more"}
-    </button>
-  );
-}
-
 // ---- Listings
 
-type ListedTool = FunctionReturnType<typeof api.tools.browse>[number];
+type ListedTool = FunctionReturnType<typeof api.tools.browse>["page"][number];
 
 export function AdminListings() {
   return (
@@ -113,9 +88,9 @@ export function AdminListings() {
 
 function Listings() {
   const today = useToday();
-  const tools = useQuery(api.tools.browse, { today });
-  if (!tools) return <SkeletonRows />;
-  if (tools.length === 0) {
+  const list = useInfiniteList(api.tools.browse, { today });
+  if (list.isLoading) return <SkeletonRows />;
+  if (list.items.length === 0) {
     return (
       <Blank
         title="No tools listed"
@@ -124,18 +99,21 @@ function Listings() {
     );
   }
   return (
-    <ul className="border-t border-line">
-      {tools.map((tool) => (
-        <ToolRow
-          key={tool._id}
-          tool={tool}
-          today={today}
-          details={`From ${tool.owner.displayName}, ${CATEGORIES[tool.category].toLowerCase()}`}
-        >
-          <RemoveListing tool={tool} />
-        </ToolRow>
-      ))}
-    </ul>
+    <>
+      <ul className="border-t border-line">
+        {list.items.map((tool) => (
+          <ToolRow
+            key={tool._id}
+            tool={tool}
+            today={today}
+            details={`From ${tool.owner.displayName}, ${CATEGORIES[tool.category].toLowerCase()}`}
+          >
+            <RemoveListing tool={tool} />
+          </ToolRow>
+        ))}
+      </ul>
+      <LoadMore {...list} />
+    </>
   );
 }
 

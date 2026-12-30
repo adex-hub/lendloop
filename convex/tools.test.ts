@@ -1,9 +1,11 @@
+import type { FunctionReturnType } from "convex/server";
 import { describe, expect, test } from "vitest";
 import { api } from "./_generated/api";
 import {
   createNeighborhood,
   DRILL,
   expectDenied,
+  FIRST_PAGE,
   getEventTypes,
   getLoan,
   requestLoan,
@@ -47,11 +49,11 @@ describe("listPublic", () => {
 });
 
 describe("browse", () => {
-  const args = { today: TODAY };
+  const args = { today: TODAY, paginationOpts: FIRST_PAGE };
 
   test("shows the owner's short name and badge, and no ids of people", async () => {
     const { owner, borrower } = await createNeighborhood();
-    const tools = await borrower.as.query(api.tools.browse, args);
+    const { page: tools } = await borrower.as.query(api.tools.browse, args);
     expect(tools).toHaveLength(1);
     expect(tools[0]).toMatchObject({
       isMine: false,
@@ -64,7 +66,7 @@ describe("browse", () => {
   test("filters by category", async () => {
     const { owner, borrower } = await createNeighborhood();
     await owner.as.mutation(api.tools.create, TENT);
-    const tools = await borrower.as.query(api.tools.browse, {
+    const { page: tools } = await borrower.as.query(api.tools.browse, {
       ...args,
       category: "camping",
     });
@@ -76,18 +78,91 @@ describe("browse", () => {
     const loanId = await requestLoan(borrower, toolId, "2027-03-15", "2027-03-16");
     await owner.as.mutation(api.loans.approve, { loanId });
 
-    const before = await stranger.as.query(api.tools.browse, args);
+    const { page: before } = await stranger.as.query(api.tools.browse, args);
     expect(before[0]).toMatchObject({
       isAvailable: true,
       bookedRanges: [{ startDate: "2027-03-15", endDate: "2027-03-16" }],
     });
     expect(JSON.stringify(before)).not.toContain(borrower.id);
 
-    const during = await stranger.as.query(api.tools.browse, {
+    const { page: during } = await stranger.as.query(api.tools.browse, {
       ...args,
       today: "2027-03-15",
     });
     expect(during[0].isAvailable).toBe(false);
+  });
+
+  test("leaves out tools booked on any of the chosen days", async () => {
+    const { owner, borrower, toolId } = await createNeighborhood();
+    await owner.as.mutation(api.tools.create, TENT);
+    const loanId = await requestLoan(borrower, toolId, "2027-03-15", "2027-03-16");
+    const freeDuring = async (startDate: string, endDate: string) => {
+      const { page } = await borrower.as.query(api.tools.browse, {
+        ...args,
+        freeDuring: { startDate, endDate },
+      });
+      return page.map((tool) => tool.name);
+    };
+    // A request nobody has approved yet does not hold the dates.
+    expect(await freeDuring("2027-03-15", "2027-03-16")).toHaveLength(2);
+
+    await owner.as.mutation(api.loans.approve, { loanId });
+    expect(await freeDuring("2027-03-16", "2027-03-20")).toEqual(["Tent"]);
+    expect(await freeDuring("2027-03-17", "2027-03-20")).toHaveLength(2);
+  });
+
+  test("an overdue tool is not free today, but is free later", async () => {
+    const { owner, borrower, toolId } = await createNeighborhood();
+    const loanId = await requestLoan(borrower, toolId, TODAY, "2027-03-12");
+    await owner.as.mutation(api.loans.approve, { loanId });
+    const today = "2027-03-20";
+    setDay(today);
+    const countFree = async (day: string) => {
+      const { page } = await borrower.as.query(api.tools.browse, {
+        ...args,
+        today,
+        freeDuring: { startDate: day, endDate: day },
+      });
+      return page.length;
+    };
+    expect(await countFree(today)).toBe(0);
+    expect(await countFree("2027-03-21")).toBe(1);
+  });
+
+  test("an empty page in the middle does not end the list", async () => {
+    const { owner, borrower } = await createNeighborhood();
+    const day = { startDate: "2027-03-15", endDate: "2027-03-15" };
+    const tentId = await owner.as.mutation(api.tools.create, TENT);
+    await owner.as.mutation(api.tools.create, { ...TENT, name: "Stove" });
+    const loanId = await requestLoan(borrower, tentId, day.startDate, day.endDate);
+    await owner.as.mutation(api.loans.approve, { loanId });
+
+    const pages: string[][] = [];
+    let cursor: string | null = null;
+    let isDone = false;
+    while (!isDone) {
+      const result: FunctionReturnType<typeof api.tools.browse> =
+        await borrower.as.query(api.tools.browse, {
+          today: TODAY,
+          freeDuring: day,
+          paginationOpts: { numItems: 1, cursor },
+        });
+      pages.push(result.page.map((tool) => tool.name));
+      cursor = result.continueCursor;
+      isDone = result.isDone;
+    }
+    expect(pages.slice(0, 3)).toEqual([["Stove"], [], ["Cordless drill"]]);
+  });
+
+  test("rejects dates that are not real days", async () => {
+    const { borrower } = await createNeighborhood();
+    await expectDenied(
+      borrower.as.query(api.tools.browse, {
+        ...args,
+        freeDuring: { startDate: "2027-02-30", endDate: "2027-03-01" },
+      }),
+      "INVALID_INPUT",
+    );
   });
 
   test("denied when signed out, or signed in without a profile", async () => {
