@@ -3,8 +3,8 @@
 A neighborhood tool-lending board: list tools you are willing to lend, and
 request to borrow from your neighbors.
 
-The data model, permission rules and sign-in code are in place; the screens and
-the n8n automations come next.
+The data model, permission rules, sign-in and screens are in place; the n8n
+automations come next.
 
 ## Setup
 
@@ -66,5 +66,6 @@ such as `feat: add borrow requests`. A Git hook rejects anything else.
 - `convex/*.ts`: functions the app can call, grouped by who uses them
 - `convex/lib/`: shared rules (sign-in and admin checks, dates, bookings)
 - `convex/auth.config.ts`: which sign-in provider the backend trusts
-- `src/components/`: sign-in, and the profile created on first visit
-- `src/app/`: the Next.js app, a placeholder for now
+- `src/app/`: the routes; everything under `(member)` needs a sign-in
+- `src/components/`: the screens and the pieces they share
+- `src/lib/`: dates, loan stages, error messages and small hooks
