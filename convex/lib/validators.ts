@@ -17,6 +17,27 @@ export const toolCondition = v.union(
   v.literal("worn"),
 );
 
+// Which of the app's own drawings to show. A fixed set means no uploads, so
+// there are no photos to store, moderate or strip of location data.
+export const toolPicture = v.union(
+  v.literal("drill"),
+  v.literal("saw"),
+  v.literal("sander"),
+  v.literal("hammer"),
+  v.literal("wrench"),
+  v.literal("spade"),
+  v.literal("shears"),
+  v.literal("strimmer"),
+  v.literal("barrow"),
+  v.literal("washer"),
+  v.literal("mixer"),
+  v.literal("pasta"),
+  v.literal("tent"),
+  v.literal("stove"),
+  v.literal("ladder"),
+  v.literal("toolbox"),
+);
+
 export const toolStatus = v.union(v.literal("listed"), v.literal("removed"));
 
 // pending  -> approved | declined | cancelled

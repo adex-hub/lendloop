@@ -8,6 +8,7 @@ import {
   role,
   toolCategory,
   toolCondition,
+  toolPicture,
   toolStatus,
 } from "./lib/validators";
 
@@ -29,6 +30,7 @@ export default defineSchema({
     category: toolCategory,
     condition: toolCondition,
     description: v.string(),
+    picture: toolPicture,
     status: toolStatus,
   })
     // Kept beside the next index so the unfiltered list is newest first rather

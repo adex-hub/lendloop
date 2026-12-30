@@ -42,6 +42,7 @@ export const DRILL = {
   category: "power_tools",
   condition: "good",
   description: "18V, two batteries.",
+  picture: "drill",
 } as const;
 
 // An owner with a listed drill, a borrower, an uninvolved neighbor, an admin.

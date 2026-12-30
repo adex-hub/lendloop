@@ -15,14 +15,17 @@ import {
   getLoanForParticipant,
 } from "./lib/loans";
 import { getListedTool } from "./lib/tools";
-import { loanStatus } from "./lib/validators";
+import { loanStatus, toolPicture } from "./lib/validators";
 
 const LIST_LIMIT = 200;
 
 const loanSummary = {
   _id: v.id("loans"),
   _creationTime: v.number(),
+  toolId: v.id("tools"),
   toolName: v.string(),
+  // Null only if the tool row itself is gone, which nothing does today.
+  picture: v.union(v.null(), toolPicture),
   startDate: v.string(),
   endDate: v.string(),
   status: loanStatus,
@@ -33,7 +36,9 @@ async function toSummary(ctx: QueryCtx, loan: Doc<"loans">) {
   return {
     _id: loan._id,
     _creationTime: loan._creationTime,
+    toolId: loan.toolId,
     toolName: tool?.name ?? "Removed tool",
+    picture: tool?.picture ?? null,
     startDate: loan.startDate,
     endDate: loan.endDate,
     status: loan.status,
