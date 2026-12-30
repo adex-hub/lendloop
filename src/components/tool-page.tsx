@@ -10,7 +10,7 @@ import {
   dateProblem,
   daysBetween,
   formatRange,
-  fullDay,
+  describeRange,
   isBooked,
   shortDay,
 } from "@/lib/dates";
@@ -182,6 +182,7 @@ function RequestPanel({ tool, today }: RequestPanelProps) {
     (isBooked(tool.bookedRanges, dates, today)
       ? "It’s booked on some of those days. Pick days that aren’t crossed out."
       : null);
+  const isOneDay = dates.startDate === dates.endDate;
   const hasBoth = dates.startDate !== "" && dates.endDate !== "";
 
   return (
@@ -190,8 +191,9 @@ function RequestPanel({ tool, today }: RequestPanelProps) {
         Hi {owner}, could I borrow your {midSentence(tool.name)}{" "}
         {dates.startDate ? (
           <>
-            from <mark className={chosenDay}>{shortDay(dates.startDate)}</mark>
-            {dates.endDate && (
+            {isOneDay ? "on" : "from"}{" "}
+            <mark className={chosenDay}>{shortDay(dates.startDate)}</mark>
+            {dates.endDate && !isOneDay && (
               <>
                 {" "}
                 to <mark className={chosenDay}>{shortDay(dates.endDate)}</mark>
@@ -216,8 +218,7 @@ function RequestPanel({ tool, today }: RequestPanelProps) {
         )}
         role="status"
       >
-        {problem ??
-          `${fullDay(dates.startDate)} to ${fullDay(dates.endDate)}, ${countDays(daysBetween(dates.startDate, dates.endDate) + 1)}`}
+        {problem ?? describeRange(dates)}
       </p>
       <ErrorNote error={error} />
       <button

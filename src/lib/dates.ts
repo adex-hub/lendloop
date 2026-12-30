@@ -46,6 +46,14 @@ export function formatRange({ startDate, endDate }: DateRange): string {
   return `${from} to ${shortDay(endDate)}`;
 }
 
+// "Wed 30 Dec, 1 day" or "Wed 30 Dec to Fri 1 Jan, 3 days".
+export function describeRange({ startDate, endDate }: DateRange): string {
+  const days = countDays(daysBetween(startDate, endDate) + 1);
+  return startDate === endDate
+    ? `${fullDay(startDate)}, ${days}`
+    : `${fullDay(startDate)} to ${fullDay(endDate)}, ${days}`;
+}
+
 // What is wrong with the chosen dates, or null if they can be requested. This
 // is only for quick feedback; the backend checks everything again.
 export function dateProblem(
