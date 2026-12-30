@@ -4,7 +4,7 @@ import clsx from "clsx";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { dateProblem, formatRange, lastStartDay } from "@/lib/dates";
+import { dateProblem, formatRange } from "@/lib/dates";
 import { CATEGORIES, entries } from "@/lib/tools";
 import { useInfiniteList } from "@/lib/use-infinite-list";
 import { useToday } from "@/lib/use-today";
@@ -12,6 +12,7 @@ import { api } from "../../convex/_generated/api";
 import type { DateRange } from "../../convex/lib/dates";
 import { button } from "./button";
 import { NO_DATES, useBrowseState } from "./browse-state";
+import { DateRangeField } from "./date-range-field";
 import { LoadBoundary } from "./load-boundary";
 import { LoadMore } from "./load-more";
 import { ToolPicture } from "./tool-picture";
@@ -40,11 +41,6 @@ export function Browse() {
   );
 }
 
-const dateLabel =
-  "flex-1 px-2.5 pt-1.5 pb-1 text-[13px] font-semibold md:flex-none md:px-3.5";
-const dateInput =
-  "block min-h-7 w-full text-base font-normal outline-0 focus-visible:outline-0 md:w-34";
-
 function Finder() {
   const today = useToday();
   const { dates, setDates, category, setCategory } = useBrowseState();
@@ -52,46 +48,7 @@ function Finder() {
   return (
     <>
       <div className="mt-4 mb-5.5 flex flex-wrap items-center gap-3 md:mt-5 md:mb-7 md:gap-x-5">
-        <div
-          className="flex w-full overflow-hidden rounded-[14px] border border-control focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-act md:w-auto"
-          role="group"
-          aria-label="When do you need it?"
-        >
-          <label className={dateLabel}>
-            First day
-            <input
-              type="date"
-              className={dateInput}
-              min={today}
-              max={lastStartDay(today)}
-              value={dates.startDate}
-              onChange={(event) =>
-                setDates({ ...dates, startDate: event.target.value })
-              }
-            />
-          </label>
-          <label className={clsx(dateLabel, "border-l border-line")}>
-            Last day
-            <input
-              type="date"
-              className={dateInput}
-              min={dates.startDate || today}
-              value={dates.endDate}
-              onChange={(event) =>
-                setDates({ ...dates, endDate: event.target.value })
-              }
-            />
-          </label>
-          {(dates.startDate || dates.endDate) && (
-            <button
-              type="button"
-              className="border-l border-line px-2.5 font-semibold hover:bg-wash md:px-3.5"
-              onClick={() => setDates(NO_DATES)}
-            >
-              Clear
-            </button>
-          )}
-        </div>
+        <DateRangeField dates={dates} onChange={setDates} today={today} />
         <div
           className="-mx-4 flex max-w-screen gap-1.5 overflow-x-auto px-4 py-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:overflow-visible md:p-0"
           role="group"

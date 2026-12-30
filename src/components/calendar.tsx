@@ -24,16 +24,18 @@ type CalendarProps = {
   onChange: (dates: DateRange) => void;
   booked: DateRange[];
   today: string;
+  months?: number;
 };
 
 const navButton =
   "grid size-11 place-items-center rounded-full hover:bg-wash aria-disabled:cursor-default aria-disabled:opacity-35";
 
 const classNames = {
-  month: "grid grid-cols-[44px_1fr_44px] items-center",
-  month_caption: "text-center font-bold",
-  button_previous: navButton,
-  button_next: navButton,
+  months: "flex items-start gap-8",
+  month: "grid flex-1 grid-cols-[44px_1fr_44px] items-center",
+  month_caption: "col-start-2 row-start-1 text-center font-bold",
+  button_previous: clsx(navButton, "col-start-1 row-start-1"),
+  button_next: clsx(navButton, "col-start-3 row-start-1"),
   chevron: "size-4.5",
   month_grid: "col-span-full w-full table-fixed border-collapse",
   weekday: "pt-0.5 pb-1.5 text-[13px] font-medium text-soft",
@@ -81,7 +83,7 @@ function Day(props: DayButtonProps) {
 
 // The first click sets the first day and the second sets the last. After that,
 // or if the range was too long, the next click fixes or restarts it.
-function isPickingLastDay(dates: DateRange, today: string): boolean {
+export function isPickingLastDay(dates: DateRange, today: string): boolean {
   const { startDate } = dates;
   const isStartFine =
     dateProblem({ startDate, endDate: startDate }, today) === null;
@@ -90,7 +92,13 @@ function isPickingLastDay(dates: DateRange, today: string): boolean {
 
 // React DayPicker works in Date objects and the app in "YYYY-MM-DD" text, so
 // this is where the two meet.
-export function Calendar({ dates, onChange, booked, today }: CalendarProps) {
+export function Calendar({
+  dates,
+  onChange,
+  booked,
+  today,
+  months = 1,
+}: CalendarProps) {
   const [hovered, setHovered] = useState("");
   const firstDay = toDate(today);
   const lastDay = toDate(addDays(lastStartDay(today), MAX_LOAN_DAYS - 1));
@@ -134,6 +142,7 @@ export function Calendar({ dates, onChange, booked, today }: CalendarProps) {
         preview,
         previewEnd: preview?.to,
       }}
+      numberOfMonths={months}
       onDayMouseEnter={(date) => setHovered(toDay(date))}
       onDayMouseLeave={() => setHovered("")}
       classNames={classNames}
