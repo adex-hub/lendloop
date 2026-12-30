@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import type { ReactNode } from "react";
 import type { Category, Picture } from "@/lib/tools";
 
@@ -486,17 +487,25 @@ export const CATEGORY_PICTURE: Record<Category, Picture> = {
   other: "toolbox",
 };
 
-export function Drawing({ of }: { of: Picture }) {
+type PictureProps = {
+  of: Picture;
+  className?: string;
+};
+
+export function Drawing({ of, className = "size-full" }: PictureProps) {
   return (
-    <svg className="art" viewBox="0 0 200 150" aria-hidden="true">
+    <svg className={className} viewBox="0 0 200 150" aria-hidden="true">
       {PICTURES[of].drawing}
     </svg>
   );
 }
 
-export function ToolPicture({ of }: { of: Picture }) {
+export function ToolPicture({ of, className }: PictureProps) {
   return (
-    <div className="pic" style={{ background: PICTURES[of].background }}>
+    <div
+      className={clsx("overflow-hidden", className)}
+      style={{ background: PICTURES[of].background }}
+    >
       <Drawing of={of} />
     </div>
   );

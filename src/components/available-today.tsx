@@ -29,7 +29,7 @@ function Shelves() {
     );
   }
   return (
-    <div className="shelves">
+    <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {entries(CATEGORIES).map(([category, label]) => {
         const names = tools.filter((tool) => tool.category === category);
         const picture = CATEGORY_PICTURE[category];
@@ -37,17 +37,17 @@ function Shelves() {
         return (
           <section
             key={category}
-            className="shelf"
+            className="grid grid-cols-[104px_minmax(0,1fr)] content-start gap-4 rounded-pic p-4.5 sm:grid-cols-1 sm:gap-3 sm:p-5.5"
             style={{ background: PICTURES[picture].background }}
           >
-            <div className="pic">
-              <Drawing of={picture} />
-            </div>
+            <Drawing of={picture} className="h-20 sm:h-30" />
             <div>
-              <h3>{label}</h3>
+              <h3 className="text-xl/heading">{label}</h3>
               <ul>
                 {names.map((tool, index) => (
-                  <li key={index}>{tool.name}</li>
+                  <li key={index} className="py-[5px] wrap-anywhere">
+                    {tool.name}
+                  </li>
                 ))}
               </ul>
             </div>

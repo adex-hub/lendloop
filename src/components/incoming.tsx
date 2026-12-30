@@ -12,10 +12,12 @@ import { useAction } from "@/lib/use-action";
 import { useToday } from "@/lib/use-today";
 import { api } from "../../convex/_generated/api";
 import { rangesOverlap } from "../../convex/lib/dates";
+import { button } from "./button";
 import { CancelLoan } from "./cancel-loan";
 import { ConfirmDialog } from "./dialog";
 import { LoadBoundary } from "./load-boundary";
 import { LoanRow, LoanSections, type Section } from "./loan-list";
+import { RowHint } from "./row";
 import { Blank, ErrorNote, PageHead, SkeletonRows } from "./ui";
 
 type IncomingLoan = FunctionReturnType<typeof api.loans.listIncoming>[number];
@@ -51,7 +53,7 @@ function Requests() {
         title="No requests yet"
         body="When a neighbor asks for one of your tools, you approve or decline it here."
       >
-        <Link className="btn btn-primary" href="/listings">
+        <Link className={button({ tone: "primary" })} href="/listings">
           See my listings
         </Link>
       </Blank>
@@ -111,12 +113,12 @@ function IncomingRow({ loan, stage, today, rival }: IncomingRowProps) {
       <>
         <button
           type="button"
-          className="btn btn-primary"
+          className={button({ tone: "primary" })}
           aria-disabled={busy}
           onClick={onApprove}
         >
           {busy ? "Approving…" : "Approve"}
-          <span className="sr">
+          <span className="sr-only">
             {" "}
             {loan.toolName} for {loan.borrowerName}
           </span>
@@ -157,7 +159,7 @@ function IncomingRow({ loan, stage, today, rival }: IncomingRowProps) {
         error && stage === "pending" ? (
           <ErrorNote error={error} />
         ) : (
-          hint && <p className="hint2">{hint}</p>
+          hint && <RowHint>{hint}</RowHint>
         )
       }
     />
@@ -169,9 +171,9 @@ function Decline({ loan }: { loan: IncomingLoan }) {
   const decline = useMutation(api.loans.decline);
   return (
     <>
-      <button type="button" className="btn" onClick={() => setOpen(true)}>
+      <button type="button" className={button()} onClick={() => setOpen(true)}>
         Decline
-        <span className="sr">
+        <span className="sr-only">
           {" "}
           {loan.toolName} for {loan.borrowerName}
         </span>
@@ -212,11 +214,11 @@ function MarkReturned({ loan, primary = false }: MarkReturnedProps) {
     <>
       <button
         type="button"
-        className={primary ? "btn btn-primary" : "btn"}
+        className={button({ tone: primary ? "primary" : "plain" })}
         onClick={() => setOpen(true)}
       >
         Mark returned
-        <span className="sr"> {loan.toolName}</span>
+        <span className="sr-only"> {loan.toolName}</span>
       </button>
       {open && (
         <ConfirmDialog

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { focusRow } from "@/lib/focus";
 import { formatRange } from "@/lib/dates";
 import { api } from "../../convex/_generated/api";
+import { button } from "./button";
 import { ConfirmDialog } from "./dialog";
 import type { Loan } from "./loan-list";
 
@@ -22,9 +23,9 @@ export function CancelLoan({ loan, consequence }: CancelLoanProps) {
   const noun = loan.status === "pending" ? "request" : "loan";
   return (
     <>
-      <button type="button" className="btn" onClick={() => setOpen(true)}>
+      <button type="button" className={button()} onClick={() => setOpen(true)}>
         Cancel {noun}
-        <span className="sr"> for {loan.toolName}</span>
+        <span className="sr-only"> for {loan.toolName}</span>
       </button>
       {open && (
         <ConfirmDialog

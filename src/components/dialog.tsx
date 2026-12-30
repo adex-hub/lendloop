@@ -4,6 +4,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { type ReactNode, useRef } from "react";
 import type { Action } from "@/lib/errors";
 import { useAction } from "@/lib/use-action";
+import { button } from "./button";
 import { ErrorNote } from "./ui";
 
 type DialogProps = {
@@ -26,10 +27,10 @@ export function Dialog({ title, onClose, children }: DialogProps) {
       }}
     >
       <BaseDialog.Portal>
-        <BaseDialog.Backdrop className="backdrop" />
+        <BaseDialog.Backdrop className="fixed inset-0 z-20 bg-ink/50" />
         <BaseDialog.Popup
           ref={popup}
-          className="dialog"
+          className="fixed inset-0 z-21 m-auto grid h-fit max-h-[calc(100dvh-24px)] w-[min(540px,calc(100vw-24px))] animate-pop gap-4 overflow-auto overscroll-contain rounded-pic bg-white p-5 wrap-anywhere shadow-[0_24px_80px_#0005] md:p-6.5"
           // Start on the first field, or on the title, so that Enter pressed
           // too soon cannot confirm something that can't be undone.
           initialFocus={() =>
@@ -37,7 +38,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
             heading.current
           }
         >
-          <BaseDialog.Title ref={heading} tabIndex={-1}>
+          <BaseDialog.Title ref={heading} tabIndex={-1} className="text-[23px]">
             {title}
           </BaseDialog.Title>
           {children}
@@ -77,10 +78,10 @@ export function ConfirmDialog({
     <Dialog title={title} onClose={onClose}>
       {children}
       <ErrorNote error={error} />
-      <div className="foot">
+      <div className="flex flex-wrap gap-2.5">
         <button
           type="button"
-          className={`btn ${danger ? "btn-danger" : "btn-primary"}`}
+          className={button({ tone: danger ? "danger" : "primary" })}
           aria-disabled={busy}
           onClick={async () => {
             if (await run(onConfirm)) onDone();
@@ -88,7 +89,7 @@ export function ConfirmDialog({
         >
           {busy ? busyLabel : confirm}
         </button>
-        <button type="button" className="btn" onClick={onClose}>
+        <button type="button" className={button()} onClick={onClose}>
           {keep}
         </button>
       </div>

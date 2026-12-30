@@ -1,3 +1,4 @@
+import clsx from "clsx";
 import type { ReactNode } from "react";
 import type { LoanStage } from "@/lib/loans";
 
@@ -17,27 +18,27 @@ const STATUS: Record<
   expired: { label: "No reply in time", tone: "", icon: wait },
   upcoming: {
     label: "Approved",
-    tone: "good",
+    tone: "text-good",
     icon: <path d="M2.5 8.5 6.5 12.5 13.5 4" />,
   },
   out: {
     label: "On loan",
-    tone: "good",
+    tone: "text-good",
     icon: <path d="M3 13 13 3M6 3h7v7" />,
   },
   overdue: {
     label: "Overdue",
-    tone: "late",
+    tone: "text-late",
     icon: <path d="M8 2v7.5M8 12.5v1.5" />,
   },
   declined: {
     label: "Declined",
-    tone: "done",
+    tone: "text-soft",
     icon: <path d="m3.5 3.5 9 9m0-9-9 9" />,
   },
   cancelled: {
     label: "Cancelled",
-    tone: "done",
+    tone: "text-soft",
     icon: (
       <>
         <circle cx="8" cy="8" r="6" />
@@ -47,7 +48,7 @@ const STATUS: Record<
   },
   returned: {
     label: "Returned",
-    tone: "done",
+    tone: "text-soft",
     icon: <path d="M13 3 3 13m0-7v7h7" />,
   },
 };
@@ -55,8 +56,14 @@ const STATUS: Record<
 export function LoanStatus({ stage }: { stage: LoanStage }) {
   const { label, tone, icon } = STATUS[stage];
   return (
-    <span className={`status ${tone}`}>
+    <span
+      className={clsx(
+        "inline-flex items-center gap-1.5 self-center font-semibold whitespace-nowrap",
+        tone,
+      )}
+    >
       <svg
+        className="size-4 flex-none"
         viewBox="0 0 16 16"
         fill="none"
         stroke="currentColor"

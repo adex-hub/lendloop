@@ -1,6 +1,7 @@
 "use client";
 
 import { Switch } from "@base-ui/react/switch";
+import clsx from "clsx";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
@@ -15,6 +16,7 @@ import { useAction } from "@/lib/use-action";
 import { useInfiniteList } from "@/lib/use-infinite-list";
 import { useToday } from "@/lib/use-today";
 import { api } from "../../convex/_generated/api";
+import { button } from "./button";
 import { ConfirmDialog } from "./dialog";
 import { LoadBoundary } from "./load-boundary";
 import { LoanStatus } from "./loan-status";
@@ -41,7 +43,7 @@ export function AdminTabs({ children }: { children: ReactNode }) {
           title="Your account can’t open this page"
           body="Only an admin can see it. Ask a current admin for access."
         >
-          <Link className="btn btn-primary" href="/browse">
+          <Link className={button({ tone: "primary" })} href="/browse">
             Browse tools
           </Link>
         </Blank>
@@ -51,12 +53,16 @@ export function AdminTabs({ children }: { children: ReactNode }) {
   return (
     <>
       <PageHead title="Admin" />
-      <nav className="tabs" aria-label="Admin sections">
+      <nav
+        className="mb-6 flex gap-1.5 border-b border-line"
+        aria-label="Admin sections"
+      >
         {TABS.map(({ href, label }) => (
           <Link
             key={href}
             href={href}
             aria-current={pathname === href ? "page" : undefined}
+            className="-mb-px min-h-11 border-b-3 border-transparent px-3 py-2.5 font-medium text-soft aria-[current=page]:border-act aria-[current=page]:font-semibold aria-[current=page]:text-ink"
           >
             {label}
           </Link>
@@ -82,7 +88,7 @@ function LoadMore({
   return (
     <button
       type="button"
-      className="btn more"
+      className={clsx(button(), "mt-5")}
       aria-disabled={isFetchingNextPage}
       onClick={() => {
         if (!isFetchingNextPage) fetchNextPage();
@@ -118,7 +124,7 @@ function Listings() {
     );
   }
   return (
-    <ul className="rows">
+    <ul className="border-t border-line">
       {tools.map((tool) => (
         <ToolRow
           key={tool._id}
@@ -138,8 +144,8 @@ function RemoveListing({ tool }: { tool: ListedTool }) {
   const removeTool = useMutation(api.admin.removeTool);
   return (
     <>
-      <button type="button" className="btn" onClick={() => setOpen(true)}>
-        Remove<span className="sr"> {tool.name}</span>
+      <button type="button" className={button()} onClick={() => setOpen(true)}>
+        Remove<span className="sr-only"> {tool.name}</span>
       </button>
       {open && (
         <ConfirmDialog
@@ -192,7 +198,7 @@ function Members() {
   if (isLoading) return <SkeletonRows />;
   return (
     <>
-      <ul className="rows">
+      <ul className="border-t border-line">
         {items.map((member) => (
           <MemberRow key={member._id} member={member} />
         ))}
@@ -220,28 +226,30 @@ function MemberRow({ member }: { member: Member }) {
   }
 
   return (
-    <li className="row person">
-      <h3>
+    <li className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4.5 gap-y-1.5 border-b border-line py-3">
+      <h3 className="text-base/[1.3] tracking-[-0.005em] wrap-anywhere">
         {displayName}{" "}
-        {member.role === "admin" && <span className="soft">(admin)</span>}
+        {member.role === "admin" && (
+          <span className="text-[15px] text-soft">(admin)</span>
+        )}
       </h3>
-      <div className="do">
-        <label className="switch">
+      <div>
+        <label className="inline-flex min-h-11 items-center gap-3 font-medium">
           <span>
-            Trusted Lender<span className="sr">: {displayName}</span>
+            Trusted Lender<span className="sr-only">: {displayName}</span>
           </span>
           <Switch.Root
-            className="track"
+            className="h-7 w-11.5 flex-none rounded-full bg-control p-[3px] transition-colors duration-150 data-checked:bg-act"
             checked={isTrustedLender}
             readOnly={busy}
             onCheckedChange={onToggle}
           >
-            <Switch.Thumb className="thumb" />
+            <Switch.Thumb className="block size-5.5 rounded-full bg-white transition-[translate] duration-150 ease-out data-checked:translate-x-4.5" />
           </Switch.Root>
         </label>
       </div>
       {error && (
-        <div style={{ gridColumn: "1 / -1" }}>
+        <div className="col-span-full">
           <ErrorNote error={error} />
         </div>
       )}
@@ -259,6 +267,11 @@ export function AdminLoans() {
   );
 }
 
+// On a phone each table row becomes a small card, so the column names go away
+// and "From" and "To" take their place.
+const cell = "wrap-anywhere md:py-[13px] md:pr-4 md:align-top";
+const person = "max-md:col-start-1 max-md:text-soft";
+
 function Loans() {
   const today = useToday();
   const { items, isLoading, ...paging } = useInfiniteList(
@@ -273,27 +286,64 @@ function Loans() {
   }
   return (
     <>
-      <p className="soft" style={{ marginBottom: 14 }}>
+      <p className="mb-3.5 text-soft">
         Newest first. Only the owner and borrower can change a loan.
       </p>
-      <table className="ledger">
-        <thead>
+      <table className="w-full">
+        <thead className="max-md:hidden">
           <tr>
-            <th>Tool</th>
-            <th>Owner</th>
-            <th>Borrower</th>
-            <th>Dates</th>
-            <th>Status</th>
+            {["Tool", "Owner", "Borrower", "Dates", "Status"].map((heading) => (
+              <th
+                key={heading}
+                className="border-b border-line py-2 pr-4 text-left text-sm/normal font-medium text-soft"
+              >
+                {heading}
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody>
           {items.map((loan) => (
-            <tr key={loan._id}>
-              <td>{loan.toolName}</td>
-              <td className="o">{loan.ownerName}</td>
-              <td className="p">{loan.borrowerName}</td>
-              <td className="n">{formatRange(loan)}</td>
-              <td className="st">
+            <tr
+              key={loan._id}
+              className="border-b border-line max-md:grid max-md:grid-cols-[1fr_auto] max-md:gap-x-3 max-md:gap-y-0.5 max-md:py-3"
+            >
+              <td
+                className={clsx(
+                  cell,
+                  "font-semibold max-md:col-span-full md:w-[34%]",
+                )}
+              >
+                {loan.toolName}
+              </td>
+              <td
+                className={clsx(
+                  cell,
+                  person,
+                  "max-md:before:content-['From_']",
+                )}
+              >
+                {loan.ownerName}
+              </td>
+              <td
+                className={clsx(cell, person, "max-md:before:content-['To_']")}
+              >
+                {loan.borrowerName}
+              </td>
+              <td
+                className={clsx(
+                  cell,
+                  "whitespace-nowrap tabular-nums max-md:col-start-2 max-md:row-start-2 max-md:text-right",
+                )}
+              >
+                {formatRange(loan)}
+              </td>
+              <td
+                className={clsx(
+                  cell,
+                  "max-md:col-start-2 max-md:row-start-3 max-md:text-right",
+                )}
+              >
                 <LoanStatus stage={stageOf(loan, today)} />
               </td>
             </tr>

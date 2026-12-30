@@ -3,6 +3,7 @@
 import { useMutation, useQuery } from "convex/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { api } from "../../convex/_generated/api";
+import { button } from "./button";
 import { Blank, SkeletonRows } from "./ui";
 
 // Signing in to Clerk does not create a LendLoop profile, so this does it, and
@@ -33,7 +34,7 @@ export function ProfileGate({ children }: { children: ReactNode }) {
       >
         <button
           type="button"
-          className="btn btn-primary"
+          className={button({ tone: "primary" })}
           onClick={() => {
             setFailed(false);
             setAttempt((n) => n + 1);

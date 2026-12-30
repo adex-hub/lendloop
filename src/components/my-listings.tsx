@@ -10,6 +10,7 @@ import { focusRow } from "@/lib/focus";
 import { CATEGORIES, CONDITIONS } from "@/lib/tools";
 import { useToday } from "@/lib/use-today";
 import { api } from "../../convex/_generated/api";
+import { button } from "./button";
 import { ConfirmDialog, Dialog } from "./dialog";
 import { LoadBoundary } from "./load-boundary";
 import { ToolForm } from "./tool-form";
@@ -46,7 +47,7 @@ function Listings() {
     );
   }
   return (
-    <ul className="rows">
+    <ul className="border-t border-line">
       {tools.map((tool) => (
         <ToolRow
           key={tool._id}
@@ -69,7 +70,7 @@ function AddTool() {
     <>
       <button
         type="button"
-        className="btn btn-primary"
+        className={button({ tone: "primary" })}
         onClick={() => setOpen(true)}
       >
         Add a tool
@@ -93,8 +94,8 @@ function EditTool({ tool }: { tool: MyTool }) {
   const update = useMutation(api.tools.update);
   return (
     <>
-      <button type="button" className="btn" onClick={() => setOpen(true)}>
-        Edit<span className="sr"> {tool.name}</span>
+      <button type="button" className={button()} onClick={() => setOpen(true)}>
+        Edit<span className="sr-only"> {tool.name}</span>
       </button>
       {open && (
         <ToolForm
@@ -124,8 +125,8 @@ function RemoveTool({ tool, today }: RemoveToolProps) {
   const bookings = tool.bookedRanges.map(formatRange).join(" and ");
   return (
     <>
-      <button type="button" className="btn" onClick={() => setOpen(true)}>
-        Remove<span className="sr"> {tool.name}</span>
+      <button type="button" className={button()} onClick={() => setOpen(true)}>
+        Remove<span className="sr-only"> {tool.name}</span>
       </button>
       {open && tool.bookedRanges.length > 0 && (
         <Dialog title={`You can’t remove ${tool.name} yet`} onClose={close}>
@@ -134,11 +135,15 @@ function RemoveTool({ tool, today }: RemoveToolProps) {
               ? "It’s out on loan. Mark it returned once it’s back, then remove the listing."
               : `It’s booked for ${bookings}. Cancel that loan first, then remove the listing.`}
           </p>
-          <div className="foot">
-            <Link className="btn btn-primary" href="/incoming" onClick={close}>
+          <div className="flex flex-wrap gap-2.5">
+            <Link
+              className={button({ tone: "primary" })}
+              href="/incoming"
+              onClick={close}
+            >
               Go to Incoming requests
             </Link>
-            <button type="button" className="btn" onClick={close}>
+            <button type="button" className={button()} onClick={close}>
               Close
             </button>
           </div>

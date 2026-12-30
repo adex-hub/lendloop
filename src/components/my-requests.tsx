@@ -4,9 +4,11 @@ import { useQuery } from "convex/react";
 import Link from "next/link";
 import { useToday } from "@/lib/use-today";
 import { api } from "../../convex/_generated/api";
+import { button } from "./button";
 import { CancelLoan } from "./cancel-loan";
 import { LoadBoundary } from "./load-boundary";
 import { LoanRow, LoanSections, type Section } from "./loan-list";
+import { RowHint } from "./row";
 import { Blank, PageHead, SkeletonRows } from "./ui";
 
 const SECTIONS: Section[] = [
@@ -37,7 +39,7 @@ function Requests() {
         title="You haven’t asked for anything"
         body="Find a tool and pick your dates. The answer will show here."
       >
-        <Link className="btn btn-primary" href="/browse">
+        <Link className={button({ tone: "primary" })} href="/browse">
           Browse tools
         </Link>
       </Blank>
@@ -66,10 +68,10 @@ function Requests() {
           }
           note={
             stage === "overdue" && (
-              <p className="hint2">
+              <RowHint>
                 Take it back to {loan.ownerName.split(" ")[0]}, who will mark it
                 returned.
-              </p>
+              </RowHint>
             )
           }
         />

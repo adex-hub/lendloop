@@ -6,7 +6,7 @@ import { countDays, daysBetween, formatRange, fullDay } from "@/lib/dates";
 import { type LoanStage, stageOf } from "@/lib/loans";
 import type { api } from "../../convex/_generated/api";
 import { LoanStatus } from "./loan-status";
-import { ToolPicture } from "./tool-picture";
+import { Row } from "./row";
 
 // The fields both lists share; each adds the other person's name.
 export type Loan = Omit<
@@ -34,7 +34,7 @@ export function LoanSections<L extends Loan>({
   const inStages = (stages: LoanStage[]) =>
     loans.filter((loan) => stages.includes(stageOf(loan, today)));
   const rows = (items: L[]) => (
-    <ul className="rows">
+    <ul className="border-t border-line">
       {items.map((loan) => children(loan, stageOf(loan, today)))}
     </ul>
   );
@@ -45,18 +45,20 @@ export function LoanSections<L extends Loan>({
         const items = inStages(stages);
         if (items.length === 0) return null;
         return (
-          <section key={title} className="group">
-            <h2>
+          <section key={title} className="mb-8.5">
+            <h2 className="pb-2.5 text-lg/heading font-semibold tracking-[-0.01em]">
               {title}
-              <span>{items.length}</span>
+              <span className="ml-1 font-medium text-soft">{items.length}</span>
             </h2>
             {rows(items)}
           </section>
         );
       })}
       {past.length > 0 && (
-        <details className="group">
-          <summary>Past ({past.length})</summary>
+        <details className="mb-8.5">
+          <summary className="min-h-11 pt-2 pb-2.5 text-lg/heading font-semibold tracking-[-0.01em]">
+            Past ({past.length})
+          </summary>
           {rows(past)}
         </details>
       )}
@@ -93,20 +95,27 @@ export function LoanRow({
   note,
 }: LoanRowProps) {
   return (
-    <li className="row" id={`row-${loan._id}`} tabIndex={-1} data-row>
-      <ToolPicture of={loan.picture ?? "toolbox"} />
-      <div>
-        <h3>{loan.toolName}</h3>
-        <p className="soft">{person}</p>
-      </div>
-      <div className="mid">
-        <b>{formatRange(loan)}</b>
-        <span className={stage === "overdue" ? "tag late" : "soft"}>
-          {timing(loan, stage, today)}
-        </span>
-      </div>
-      <div className="do">{actions ?? <LoanStatus stage={stage} />}</div>
-      {note}
-    </li>
+    <Row
+      id={loan._id}
+      picture={loan.picture ?? "toolbox"}
+      title={loan.toolName}
+      details={person}
+      middle={
+        <>
+          <b className="font-semibold tabular-nums">{formatRange(loan)}</b>
+          <span
+            className={
+              stage === "overdue"
+                ? "text-sm/normal font-semibold text-late"
+                : "text-[15px] text-soft"
+            }
+          >
+            {timing(loan, stage, today)}
+          </span>
+        </>
+      }
+      actions={actions ?? <LoanStatus stage={stage} />}
+      note={note}
+    />
   );
 }

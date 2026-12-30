@@ -2,6 +2,7 @@
 
 import { Component, type ReactNode } from "react";
 import { errorCode } from "@/lib/errors";
+import { button } from "./button";
 import { Blank } from "./ui";
 
 // Convex's useQuery throws when a query fails. This catches it, so one list
@@ -34,7 +35,7 @@ export class LoadBoundary extends Component<
       >
         <button
           type="button"
-          className="btn btn-primary"
+          className={button({ tone: "primary" })}
           onClick={() => this.setState({ error: null })}
         >
           Try again

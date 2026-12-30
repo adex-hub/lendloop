@@ -1,7 +1,13 @@
 "use client";
 
+import clsx from "clsx";
 import { enGB } from "date-fns/locale";
-import { DayPicker, labelDayButton } from "react-day-picker";
+import {
+  DayButton,
+  type DayButtonProps,
+  DayPicker,
+  labelDayButton,
+} from "react-day-picker";
 import { addDays, lastStartDay, occupied, toDate, toDay } from "@/lib/dates";
 import { type DateRange, MAX_LOAN_DAYS } from "../../convex/lib/dates";
 
@@ -12,18 +18,52 @@ type CalendarProps = {
   today: string;
 };
 
+const navButton =
+  "grid size-11 place-items-center rounded-full hover:bg-wash aria-disabled:cursor-default aria-disabled:opacity-35";
+
 const classNames = {
-  month: "calmonth",
-  month_caption: "calcaption",
-  button_previous: "calnav",
-  button_next: "calnav",
-  chevron: "calchevron",
-  month_grid: "cal",
-  disabled: "past",
-  range_start: "a",
-  range_middle: "in",
-  range_end: "b",
+  month: "grid grid-cols-[44px_1fr_44px] items-center",
+  month_caption: "text-center font-bold",
+  button_previous: navButton,
+  button_next: navButton,
+  chevron: "size-4.5",
+  month_grid: "col-span-full w-full table-fixed border-collapse",
+  weekday: "pt-0.5 pb-1.5 text-[13px] font-medium text-soft",
+  day: "py-px",
 };
+
+// Only one of these applies to a day, so no two classes fight over a colour.
+function dayColor(day: DayButtonProps["modifiers"]): string {
+  if (day.booked) {
+    const clash = day.selected ? "bg-late-wash text-late" : "bg-wash text-soft";
+    return `${clash} cursor-not-allowed line-through`;
+  }
+  if (day.range_start || day.range_end)
+    return "bg-act font-semibold text-white";
+  if (day.range_middle) return "bg-pick";
+  if (day.disabled) return "text-mute";
+  return "hover:bg-wash";
+}
+
+function dayShape(day: DayButtonProps["modifiers"]): string {
+  if (day.booked || day.range_middle) return "";
+  if (day.range_start && !day.range_end) return "rounded-l-[10px]";
+  if (day.range_end && !day.range_start) return "rounded-r-[10px]";
+  return "rounded-[10px]";
+}
+
+function Day(props: DayButtonProps) {
+  return (
+    <DayButton
+      {...props}
+      className={clsx(
+        "h-10.5 w-full tabular-nums",
+        dayColor(props.modifiers),
+        dayShape(props.modifiers),
+      )}
+    />
+  );
+}
 
 // React DayPicker works in Date objects and the app in "YYYY-MM-DD" text, so
 // this is where the two meet.
@@ -62,8 +102,8 @@ export function Calendar({ dates, onChange, booked, today }: CalendarProps) {
       onSelect={(_range, clicked) => choose(toDay(clicked))}
       disabled={[{ before: firstDay }, { after: lastDay }, ...taken]}
       modifiers={{ booked: taken }}
-      modifiersClassNames={{ booked: "bk" }}
       classNames={classNames}
+      components={{ DayButton: Day }}
       labels={{
         labelDayButton: (date, modifiers, options, dateLib) =>
           labelDayButton(date, modifiers, options, dateLib) +

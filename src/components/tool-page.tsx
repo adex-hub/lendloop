@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
@@ -18,6 +19,7 @@ import { useAction } from "@/lib/use-action";
 import { useToday } from "@/lib/use-today";
 import { api } from "../../convex/_generated/api";
 import type { DateRange } from "../../convex/lib/dates";
+import { button } from "./button";
 import { useBrowseState } from "./browse-state";
 import { Calendar } from "./calendar";
 import { LoadBoundary } from "./load-boundary";
@@ -31,8 +33,7 @@ export function ToolPage({ params }: { params: Promise<{ toolId: string }> }) {
   return (
     <>
       <Link
-        className="btn btn-text"
-        style={{ paddingLeft: 0 }}
+        className={button({ tone: "text", size: "inline" })}
         href="/browse"
         scroll={false}
       >
@@ -45,6 +46,12 @@ export function ToolPage({ params }: { params: Promise<{ toolId: string }> }) {
   );
 }
 
+const fact = "flex justify-between gap-4 border-t border-line py-[11px]";
+const panelTitle =
+  "text-[21px]/[1.35] font-semibold tracking-[-0.015em] wrap-anywhere";
+const chosenDay =
+  "rounded-md bg-pick px-1.5 py-px whitespace-nowrap text-inherit";
+
 function ToolDetails({ toolId }: { toolId: string }) {
   const today = useToday();
   const tool = useQuery(api.tools.get, { toolId, today });
@@ -55,44 +62,54 @@ function ToolDetails({ toolId }: { toolId: string }) {
         title="This tool isn’t listed any more"
         body="Its owner or an admin removed it."
       >
-        <Link className="btn btn-primary" href="/browse">
+        <Link className={button({ tone: "primary" })} href="/browse">
           Browse tools
         </Link>
       </Blank>
     );
   }
   return (
-    <div className="tool">
-      <ToolPicture of={tool.picture} />
-      <div className="about">
+    <div className="mt-2 grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(340px,1fr)]">
+      <ToolPicture
+        of={tool.picture}
+        className="aspect-16/10 rounded-[18px] p-[4%] md:rounded-3xl"
+      />
+      <div className="grid gap-4.5 wrap-anywhere lg:col-start-1">
         <h1>{tool.name}</h1>
-        <p>{tool.description}</p>
-        <dl className="facts">
-          <div>
-            <dt>Lent by</dt>
-            <dd>
+        <p className="max-w-[64ch]">{tool.description}</p>
+        <dl>
+          <div className={fact}>
+            <dt className="text-soft">Lent by</dt>
+            <dd className="text-right font-semibold">
               {tool.isMine ? "You" : tool.owner.displayName}{" "}
               {tool.owner.isTrustedLender && <TrustedBadge />}
             </dd>
           </div>
-          <div>
-            <dt>Condition</dt>
-            <dd>{CONDITIONS[tool.condition]}</dd>
+          <div className={fact}>
+            <dt className="text-soft">Condition</dt>
+            <dd className="text-right font-semibold">
+              {CONDITIONS[tool.condition]}
+            </dd>
           </div>
-          <div>
-            <dt>Category</dt>
-            <dd>{CATEGORIES[tool.category]}</dd>
+          <div className={fact}>
+            <dt className="text-soft">Category</dt>
+            <dd className="text-right font-semibold">
+              {CATEGORIES[tool.category]}
+            </dd>
           </div>
         </dl>
       </div>
-      <section className="panel" aria-label="Ask to borrow">
+      <section
+        className="-mx-1 grid gap-3.5 rounded-[18px] border border-line p-4 shadow-[0_10px_36px_#1b1b1f12] md:mx-0 md:rounded-pic md:p-5.5 lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1"
+        aria-label="Ask to borrow"
+      >
         {tool.isMine ? (
           <>
-            <h2>This is your listing</h2>
-            <p className="soft">
+            <h2 className={panelTitle}>This is your listing</h2>
+            <p className="text-soft">
               Neighbors pick their dates here. You can’t borrow your own tool.
             </p>
-            <Link className="btn" href="/listings">
+            <Link className={button()} href="/listings">
               Go to My listings
             </Link>
           </>
@@ -135,20 +152,24 @@ function RequestPanel({ tool, today }: RequestPanelProps) {
     const length = daysBetween(sent.startDate, sent.endDate) + 1;
     return (
       <>
-        <h2 ref={sentHeading} tabIndex={-1}>
+        <h2 ref={sentHeading} tabIndex={-1} className={panelTitle}>
           You’ve asked {owner}
         </h2>
         <p>
           <b>{formatRange(sent)}</b>, {countDays(length)}. Nothing is booked
           until {owner} says yes.
         </p>
-        <p className="soft">
+        <p className="text-soft">
           The answer will show in My requests, and you can cancel there too.
         </p>
-        <Link className="btn btn-primary" href="/requests">
+        <Link className={button({ tone: "primary" })} href="/requests">
           See my requests
         </Link>
-        <Link className="btn btn-text" href="/browse" scroll={false}>
+        <Link
+          className={button({ tone: "text", size: "inline" })}
+          href="/browse"
+          scroll={false}
+        >
           Keep browsing
         </Link>
       </>
@@ -165,15 +186,15 @@ function RequestPanel({ tool, today }: RequestPanelProps) {
 
   return (
     <>
-      <h2>
+      <h2 className={panelTitle}>
         Hi {owner}, could I borrow your {midSentence(tool.name)}{" "}
         {dates.startDate ? (
           <>
-            from <mark>{shortDay(dates.startDate)}</mark>
+            from <mark className={chosenDay}>{shortDay(dates.startDate)}</mark>
             {dates.endDate && (
               <>
                 {" "}
-                to <mark>{shortDay(dates.endDate)}</mark>
+                to <mark className={chosenDay}>{shortDay(dates.endDate)}</mark>
               </>
             )}
           </>
@@ -188,14 +209,20 @@ function RequestPanel({ tool, today }: RequestPanelProps) {
         booked={tool.bookedRanges}
         today={today}
       />
-      <p className={problem && hasBoth ? "sum err" : "sum"} role="status">
+      <p
+        className={clsx(
+          "min-h-6 font-semibold",
+          problem && hasBoth && "text-late",
+        )}
+        role="status"
+      >
         {problem ??
           `${fullDay(dates.startDate)} to ${fullDay(dates.endDate)}, ${countDays(daysBetween(dates.startDate, dates.endDate) + 1)}`}
       </p>
       <ErrorNote error={error} />
       <button
         type="button"
-        className="btn btn-primary big"
+        className={button({ tone: "primary", size: "big" })}
         aria-disabled={problem !== null || busy}
         onClick={async () => {
           if (problem) return;
@@ -206,7 +233,7 @@ function RequestPanel({ tool, today }: RequestPanelProps) {
       >
         {busy ? "Asking…" : `Ask ${owner}`}
       </button>
-      <p className="soft" style={{ fontSize: 15 }}>
+      <p className="text-[15px] text-soft">
         Asking doesn’t book it. {owner} says yes or no first.
       </p>
     </>
