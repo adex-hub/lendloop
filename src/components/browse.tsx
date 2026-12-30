@@ -1,18 +1,19 @@
 "use client";
 
 import clsx from "clsx";
-import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { dateProblem, formatRange, isBooked, lastStartDay } from "@/lib/dates";
+import { dateProblem, formatRange, lastStartDay } from "@/lib/dates";
 import { CATEGORIES, entries } from "@/lib/tools";
+import { useInfiniteList } from "@/lib/use-infinite-list";
 import { useToday } from "@/lib/use-today";
 import { api } from "../../convex/_generated/api";
 import type { DateRange } from "../../convex/lib/dates";
 import { button } from "./button";
 import { NO_DATES, useBrowseState } from "./browse-state";
 import { LoadBoundary } from "./load-boundary";
+import { LoadMore } from "./load-more";
 import { ToolPicture } from "./tool-picture";
 import {
   Availability,
@@ -22,7 +23,10 @@ import {
   TrustedBadge,
 } from "./ui";
 
-type Tool = FunctionReturnType<typeof api.tools.browse>[number];
+type Tool = FunctionReturnType<typeof api.tools.browse>["page"][number];
+
+// Fills whole rows at two, three or four cards across.
+const PAGE_SIZE = 24;
 
 export function Browse() {
   return (
@@ -126,29 +130,74 @@ function Finder() {
 
 function Results() {
   const today = useToday();
+  const { dates, category } = useBrowseState();
+  const wanted = dateProblem(dates, today) === null ? dates : null;
+  const list = useInfiniteList(
+    api.tools.browse,
+    {
+      today,
+      category: category === "all" ? undefined : category,
+      freeDuring: wanted ?? undefined,
+    },
+    PAGE_SIZE,
+  );
+
+  // Keep showing the last list while a new filter loads, so the page does not
+  // flash empty on every click.
+  const current = { tools: list.items, wanted };
+  const [last, setLast] = useState<typeof current | null>(null);
+  if (!list.isLoading && list.items !== last?.tools) setLast(current);
+  const shown = list.isLoading ? last : current;
+
+  if (shown === null) return <SkeletonGrid />;
+  if (shown.tools.length === 0 && !list.isLoading && !list.hasNextPage) {
+    return <NothingFound />;
+  }
+  return (
+    <div
+      className={
+        list.isLoading
+          ? "opacity-60 transition-opacity duration-150"
+          : undefined
+      }
+    >
+      {!list.isLoading && <ReturnToCard {...list} />}
+      {shown.wanted && shown.tools.length > 0 && (
+        <h2 className="mb-4 text-xl/heading">
+          Free {formatRange(shown.wanted)}
+        </h2>
+      )}
+      {shown.tools.length > 0 ? (
+        <ToolGrid items={shown.tools} wanted={shown.wanted} today={today} />
+      ) : (
+        <SkeletonGrid />
+      )}
+      <LoadMore {...list} />
+    </div>
+  );
+}
+
+function NothingFound() {
+  const today = useToday();
   const { dates, setDates, category, setCategory } = useBrowseState();
-  const fresh = useQuery(api.tools.browse, {
-    today,
-    category: category === "all" ? undefined : category,
-  });
-
-  // Keep showing the last list while the next category loads, so the page does
-  // not flash empty on every click.
-  const [tools, setTools] = useState(fresh);
-  if (fresh !== undefined && fresh !== tools) setTools(fresh);
-
-  if (tools === undefined) return <SkeletonGrid />;
-  if (tools.length === 0) {
-    return category === "all" ? (
+  if (dateProblem(dates, today) === null) {
+    return (
       <Blank
-        title="No tools listed yet"
-        body="Be the first. A drill you use twice a year is a good start."
+        title="Nothing is free on those days"
+        body="Try other dates, or another category."
       >
-        <Link className={button({ tone: "primary" })} href="/listings">
-          Go to My listings
-        </Link>
+        <button
+          type="button"
+          className={button()}
+          onClick={() => setDates(NO_DATES)}
+        >
+          Clear dates
+        </button>
       </Blank>
-    ) : (
+    );
+  }
+  if (category !== "all") {
+    return (
       <Blank
         title={`Nothing in ${CATEGORIES[category].toLowerCase()} right now`}
         body="Try another category, or see everything."
@@ -163,82 +212,47 @@ function Results() {
       </Blank>
     );
   }
-
-  const wanted = dateProblem(dates, today) === null ? dates : null;
-  const isAway = (tool: Tool) =>
-    wanted ? isBooked(tool.bookedRanges, wanted, today) : !tool.isAvailable;
-  const grid = (items: Tool[]) => (
-    <ToolGrid items={items} isAway={isAway} wanted={wanted} today={today} />
-  );
-
-  const free = tools.filter((tool) => !isAway(tool));
-  const away = tools.filter(isAway);
   return (
-    <div
-      className={
-        fresh === undefined
-          ? "opacity-60 transition-opacity duration-150"
-          : undefined
-      }
+    <Blank
+      title="No tools listed yet"
+      body="Be the first. A drill you use twice a year is a good start."
     >
-      <ReturnToCard />
-      {!wanted && grid(tools)}
-      {wanted && free.length > 0 && (
-        <>
-          <h2 className="mb-4 text-xl/heading">Free {formatRange(wanted)}</h2>
-          {grid(free)}
-        </>
-      )}
-      {wanted && free.length === 0 && (
-        <Blank
-          title="Nothing is free on those days"
-          body="Try other dates, or another category."
-        >
-          <button
-            type="button"
-            className={button()}
-            onClick={() => setDates(NO_DATES)}
-          >
-            Clear dates
-          </button>
-        </Blank>
-      )}
-      {wanted && away.length > 0 && (
-        <>
-          <h2 className="mt-11 mb-4 text-xl/heading">Booked on those days</h2>
-          {grid(away)}
-        </>
-      )}
-    </div>
+      <Link className={button({ tone: "primary" })} href="/listings">
+        Go to My listings
+      </Link>
+    </Blank>
   );
 }
 
 type ToolGridProps = {
   items: Tool[];
-  isAway: (tool: Tool) => boolean;
   wanted: DateRange | null;
   today: string;
 };
 
-function ToolGrid({ items, isAway, wanted, today }: ToolGridProps) {
+function ToolGrid({ items, wanted, today }: ToolGridProps) {
   const { openedRef } = useBrowseState();
   return (
     <ul className={toolGrid}>
-      {items.map((tool) => (
+      {items.map((tool, index) => (
         <li key={tool._id}>
           <Link
             id={`card-${tool._id}`}
             className="group block rounded-pic"
             href={`/tools/${tool._id}`}
             onClick={() => {
-              openedRef.current = { toolId: tool._id, scrollY: window.scrollY };
+              openedRef.current = {
+                toolId: tool._id,
+                index,
+                scrollY: window.scrollY,
+              };
             }}
           >
             <ToolPicture
               of={tool.picture}
               className={clsx(
                 "mb-[11px] aspect-4/3 rounded-2xl p-[8%] md:rounded-pic [&_svg]:transition-[scale] [&_svg]:duration-250 [&_svg]:ease-settle group-hover:[&_svg]:scale-105",
-                isAway(tool) && "opacity-55",
+                !wanted && !tool.isAvailable && "opacity-55",
               )}
             />
             <h3 className="line-clamp-2 text-base/[1.3] tracking-[-0.01em] md:text-[17px]/[1.3]">
@@ -267,17 +281,34 @@ function ToolGrid({ items, isAway, wanted, today }: ToolGridProps) {
   );
 }
 
-// Coming back from a tool, go to where you were instead of the top.
-function ReturnToCard() {
+type ReturnToCardProps = {
+  items: Tool[];
+  hasNextPage: boolean;
+  isFetchingNextPage: boolean;
+  fetchNextPage: () => void;
+};
+
+// Coming back from a tool, go to where you were instead of the top. The list
+// starts again from its first page, so load pages until your card is there.
+function ReturnToCard({
+  items,
+  hasNextPage,
+  isFetchingNextPage,
+  fetchNextPage,
+}: ReturnToCardProps) {
   const { openedRef } = useBrowseState();
   useEffect(() => {
     const last = openedRef.current;
-    if (!last) return;
+    if (!last || isFetchingNextPage) return;
+    const card = document.getElementById(`card-${last.toolId}`);
+    // The tool may be gone by now, so stop once its place in the list is loaded.
+    if (!card && items.length <= last.index && hasNextPage) {
+      fetchNextPage();
+      return;
+    }
     openedRef.current = null;
     window.scrollTo(0, last.scrollY);
-    document
-      .getElementById(`card-${last.toolId}`)
-      ?.focus({ preventScroll: true });
-  }, [openedRef]);
+    card?.focus({ preventScroll: true });
+  }, [openedRef, items, hasNextPage, isFetchingNextPage, fetchNextPage]);
   return null;
 }

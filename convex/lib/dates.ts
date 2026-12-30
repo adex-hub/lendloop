@@ -44,6 +44,22 @@ export function rangesOverlap(a: DateRange, b: DateRange): boolean {
   return a.startDate <= b.endDate && b.startDate <= a.endDate;
 }
 
+// An overdue tool is still at the borrower's, so it is taken up to today.
+export function occupied(range: DateRange, today: string): DateRange {
+  return {
+    startDate: range.startDate,
+    endDate: range.endDate < today ? today : range.endDate,
+  };
+}
+
+export function isBooked(
+  booked: DateRange[],
+  wanted: DateRange,
+  today: string,
+): boolean {
+  return booked.some((range) => rangesOverlap(occupied(range, today), wanted));
+}
+
 export function assertBookableRange(range: DateRange, now: number): void {
   assertIsoDate(range.startDate);
   assertIsoDate(range.endDate);
