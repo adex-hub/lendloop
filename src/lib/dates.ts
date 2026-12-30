@@ -67,7 +67,7 @@ export function dateProblem(
     return `Loans can start up to ${MAX_DAYS_AHEAD} days ahead, so by ${shortDay(lastStartDay(today))}.`;
   }
   if (!isIsoDate(endDate)) {
-    return `From ${fullDay(startDate)}. Now pick the last day.`;
+    return `From ${fullDay(startDate)}. Now pick the last day, or the same day again.`;
   }
   if (endDate < startDate) return "The last day is before the first day.";
   if (daysBetween(startDate, endDate) + 1 > MAX_LOAN_DAYS) {

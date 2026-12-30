@@ -8,7 +8,14 @@ import {
   DayPicker,
   labelDayButton,
 } from "react-day-picker";
-import { addDays, lastStartDay, occupied, toDate, toDay } from "@/lib/dates";
+import {
+  addDays,
+  dateProblem,
+  lastStartDay,
+  occupied,
+  toDate,
+  toDay,
+} from "@/lib/dates";
 import { type DateRange, MAX_LOAN_DAYS } from "../../convex/lib/dates";
 
 type CalendarProps = {
@@ -65,6 +72,15 @@ function Day(props: DayButtonProps) {
   );
 }
 
+// The first click sets the first day and the second sets the last. After that,
+// or if the range was too long, the next click fixes or restarts it.
+function isPickingLastDay(dates: DateRange, today: string): boolean {
+  const { startDate } = dates;
+  const isStartFine =
+    dateProblem({ startDate, endDate: startDate }, today) === null;
+  return isStartFine && dateProblem(dates, today) !== null;
+}
+
 // React DayPicker works in Date objects and the app in "YYYY-MM-DD" text, so
 // this is where the two meet.
 export function Calendar({ dates, onChange, booked, today }: CalendarProps) {
@@ -77,13 +93,12 @@ export function Calendar({ dates, onChange, booked, today }: CalendarProps) {
     return { from: toDate(startDate), to: toDate(endDate) };
   });
 
-  // The first click sets the first day and the second sets the last. A third
-  // click, or a day before the first, starts again.
+  const isPickingLast = isPickingLastDay(dates, today);
+
+  // A day before the first one starts again.
   function choose(day: string) {
-    const isLastDay =
-      dates.startDate !== "" && !dates.endDate && day >= dates.startDate;
     onChange(
-      isLastDay
+      isPickingLast && day >= dates.startDate
         ? { startDate: dates.startDate, endDate: day }
         : { startDate: day, endDate: "" },
     );
