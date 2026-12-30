@@ -9,8 +9,10 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as demo from "../demo.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_dates from "../lib/dates.js";
+import type * as lib_demoData from "../lib/demoData.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_loans from "../lib/loans.js";
 import type * as lib_tools from "../lib/tools.js";
@@ -27,8 +29,10 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  demo: typeof demo;
   "lib/auth": typeof lib_auth;
   "lib/dates": typeof lib_dates;
+  "lib/demoData": typeof lib_demoData;
   "lib/errors": typeof lib_errors;
   "lib/loans": typeof lib_loans;
   "lib/tools": typeof lib_tools;
