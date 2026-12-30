@@ -3,8 +3,48 @@
 A neighborhood tool-lending board: list tools you are willing to lend, and
 request to borrow from your neighbors.
 
-The data model and permission rules are in place; the screens and the n8n
+The data model, permission rules, sign-in and screens are in place; the n8n
 automations come next.
+
+## Setup
+
+You need free [Convex](https://convex.dev) and [Clerk](https://clerk.com)
+accounts, and Node 22 or later.
+
+1. Install packages and create a Convex project. The first push stops because
+   `CLERK_FRONTEND_API_URL` is not set yet; step 3 fixes that.
+
+   ```bash
+   npm install
+   npx convex dev --once
+   ```
+
+2. In Clerk, activate the
+   [Convex integration](https://dashboard.clerk.com/apps/setup/convex) and copy
+   the Frontend API URL it shows. Then, under Sessions > Claims, keep what is
+   there and add the two names. Without them everyone is called "Neighbor".
+
+   ```json
+   {
+     "given_name": "{{user.first_name}}",
+     "family_name": "{{user.last_name}}"
+   }
+   ```
+
+3. Tell Convex which Clerk app to trust:
+
+   ```bash
+   npx convex env set CLERK_FRONTEND_API_URL https://your-app.clerk.accounts.dev
+   ```
+
+4. Add the two Clerk keys to `.env.local`; `.env.example` lists the names.
+
+5. Run these in two terminals, then open http://localhost:3000:
+
+   ```bash
+   npx convex dev
+   npm run dev
+   ```
 
 ## Checks
 
@@ -17,9 +57,15 @@ npm run lint
 npm test
 ```
 
+Commit messages follow [Conventional Commits](https://www.conventionalcommits.org),
+such as `feat: add borrow requests`. A Git hook rejects anything else.
+
 ## Where things are
 
 - `convex/schema.ts`: the tables and why they look the way they do
 - `convex/*.ts`: functions the app can call, grouped by who uses them
 - `convex/lib/`: shared rules (sign-in and admin checks, dates, bookings)
-- `src/app/`: the Next.js app, a placeholder for now
+- `convex/auth.config.ts`: which sign-in provider the backend trusts
+- `src/app/`: the routes; everything under `(member)` needs a sign-in
+- `src/components/`: the screens and the pieces they share
+- `src/lib/`: dates, loan stages, error messages and small hooks

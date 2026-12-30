@@ -4,7 +4,6 @@ import {
   createNeighborhood,
   DRILL,
   expectDenied,
-  FIRST_PAGE,
   getEventTypes,
   getLoan,
   requestLoan,
@@ -17,6 +16,7 @@ const TENT = {
   category: "camping",
   condition: "worn",
   description: "Sleeps four.",
+  picture: "tent",
 } as const;
 
 describe("listPublic", () => {
@@ -47,28 +47,28 @@ describe("listPublic", () => {
 });
 
 describe("browse", () => {
-  const args = { today: TODAY, paginationOpts: FIRST_PAGE };
+  const args = { today: TODAY };
 
   test("shows the owner's short name and badge, and no ids of people", async () => {
     const { owner, borrower } = await createNeighborhood();
-    const { page } = await borrower.as.query(api.tools.browse, args);
-    expect(page).toHaveLength(1);
-    expect(page[0]).toMatchObject({
+    const tools = await borrower.as.query(api.tools.browse, args);
+    expect(tools).toHaveLength(1);
+    expect(tools[0]).toMatchObject({
       isMine: false,
       isAvailable: true,
       owner: { displayName: "Olu O.", isTrustedLender: false },
     });
-    expect(JSON.stringify(page)).not.toContain(owner.id);
+    expect(JSON.stringify(tools)).not.toContain(owner.id);
   });
 
   test("filters by category", async () => {
     const { owner, borrower } = await createNeighborhood();
     await owner.as.mutation(api.tools.create, TENT);
-    const { page } = await borrower.as.query(api.tools.browse, {
+    const tools = await borrower.as.query(api.tools.browse, {
       ...args,
       category: "camping",
     });
-    expect(page.map((tool) => tool.name)).toEqual(["Tent"]);
+    expect(tools.map((tool) => tool.name)).toEqual(["Tent"]);
   });
 
   test("shows booked dates without saying who booked them", async () => {
@@ -77,7 +77,7 @@ describe("browse", () => {
     await owner.as.mutation(api.loans.approve, { loanId });
 
     const before = await stranger.as.query(api.tools.browse, args);
-    expect(before.page[0]).toMatchObject({
+    expect(before[0]).toMatchObject({
       isAvailable: true,
       bookedRanges: [{ startDate: "2027-03-15", endDate: "2027-03-16" }],
     });
@@ -87,7 +87,7 @@ describe("browse", () => {
       ...args,
       today: "2027-03-15",
     });
-    expect(during.page[0].isAvailable).toBe(false);
+    expect(during[0].isAvailable).toBe(false);
   });
 
   test("denied when signed out, or signed in without a profile", async () => {
@@ -97,6 +97,41 @@ describe("browse", () => {
     await expectDenied(
       newcomer.query(api.tools.browse, args),
       "PROFILE_MISSING",
+    );
+  });
+});
+
+describe("get", () => {
+  test("shows one listed tool as neighbors see it", async () => {
+    const { owner, borrower, toolId } = await createNeighborhood();
+    const args = { toolId, today: TODAY };
+    const tool = await borrower.as.query(api.tools.get, args);
+    expect(tool).toMatchObject({
+      ...DRILL,
+      isMine: false,
+      owner: { displayName: "Olu O." },
+    });
+    expect(JSON.stringify(tool)).not.toContain(owner.id);
+    expect(await owner.as.query(api.tools.get, args)).toMatchObject({
+      isMine: true,
+    });
+  });
+
+  test("is null for removed tools, made-up ids and ids of other things", async () => {
+    const { owner, borrower, toolId } = await createNeighborhood();
+    await owner.as.mutation(api.tools.remove, { toolId });
+    for (const id of [toolId, "nonsense", owner.id]) {
+      expect(
+        await borrower.as.query(api.tools.get, { toolId: id, today: TODAY }),
+      ).toBeNull();
+    }
+  });
+
+  test("denied when signed out", async () => {
+    const { t, toolId } = await createNeighborhood();
+    await expectDenied(
+      t.query(api.tools.get, { toolId, today: TODAY }),
+      "UNAUTHENTICATED",
     );
   });
 });

@@ -31,7 +31,13 @@ describe("request", () => {
       { _id: loanId, status: "pending", ownerName: "Olu O." },
     ]);
     expect(await owner.as.query(api.loans.listIncoming, {})).toMatchObject([
-      { _id: loanId, status: "pending", borrowerName: "Bea O." },
+      {
+        _id: loanId,
+        status: "pending",
+        borrowerName: "Bea O.",
+        toolId,
+        picture: "drill",
+      },
     ]);
     expect(await getEventTypes(t, loanId)).toEqual(["requested"]);
   });
@@ -44,6 +50,7 @@ describe("request", () => {
       category: "garden",
       condition: "good",
       description: "Leaves.",
+      picture: "toolbox",
     });
     await expectDenied(requestLoan(admin, adminTool, TODAY, TODAY), "OWN_TOOL");
   });

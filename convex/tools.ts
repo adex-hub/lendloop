@@ -1,7 +1,3 @@
-import {
-  paginationOptsValidator,
-  paginationResultValidator,
-} from "convex/server";
 import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
@@ -10,16 +6,17 @@ import { assertIsoDate, toIsoDate } from "./lib/dates";
 import { fail } from "./lib/errors";
 import { getActiveLoans } from "./lib/loans";
 import { getListedTool, removeListing } from "./lib/tools";
-import { toolCategory, toolCondition } from "./lib/validators";
+import { toolCategory, toolCondition, toolPicture } from "./lib/validators";
 
 const PUBLIC_LIST_LIMIT = 100;
-const OWN_LIST_LIMIT = 200;
+const LIST_LIMIT = 200;
 
 const toolFields = {
   name: v.string(),
   category: toolCategory,
   condition: toolCondition,
   description: v.string(),
+  picture: toolPicture,
 };
 
 const toolWithAvailability = {
@@ -49,6 +46,7 @@ function cleanToolFields(fields: ToolFields): ToolFields {
     category: fields.category,
     condition: fields.condition,
     description: cleanText("Description", fields.description, 500),
+    picture: fields.picture,
   };
 }
 
@@ -64,6 +62,7 @@ async function withAvailability(
     category: tool.category,
     condition: tool.condition,
     description: tool.description,
+    picture: tool.picture,
     // No end-date check: a tool that is overdue is still not on the shelf.
     isAvailable: activeLoans.every((loan) => loan.startDate > today),
     bookedRanges: activeLoans.map(({ startDate, endDate }) => ({
@@ -99,25 +98,41 @@ export const listPublic = query({
   },
 });
 
+const toolForNeighbors = {
+  ...toolWithAvailability,
+  isMine: v.boolean(),
+  owner: v.object({
+    displayName: v.string(),
+    isTrustedLender: v.boolean(),
+  }),
+};
+
+async function forNeighbors(
+  ctx: QueryCtx,
+  tool: Doc<"tools">,
+  viewer: Doc<"users">,
+  today: string,
+) {
+  const owner = await ctx.db.get("users", tool.ownerId);
+  return {
+    ...(await withAvailability(ctx, tool, today)),
+    isMine: tool.ownerId === viewer._id,
+    owner: {
+      displayName: owner?.displayName ?? "Neighbor",
+      isTrustedLender: owner?.isTrustedLender ?? false,
+    },
+  };
+}
+
 // `today` is the viewer's local date. It only affects what is displayed; the
 // rules in the mutations use the server's clock.
+//
+// One capped list, not pages: the screen puts tools that are free on the chosen
+// dates first, and it cannot sort tools it has not loaded.
 export const browse = query({
-  args: {
-    today: v.string(),
-    category: v.optional(toolCategory),
-    paginationOpts: paginationOptsValidator,
-  },
-  returns: paginationResultValidator(
-    v.object({
-      ...toolWithAvailability,
-      isMine: v.boolean(),
-      owner: v.object({
-        displayName: v.string(),
-        isTrustedLender: v.boolean(),
-      }),
-    }),
-  ),
-  handler: async (ctx, { today, category, paginationOpts }) => {
+  args: { today: v.string(), category: v.optional(toolCategory) },
+  returns: v.array(v.object(toolForNeighbors)),
+  handler: async (ctx, { today, category }) => {
     const user = await requireUser(ctx);
     assertIsoDate(today);
 
@@ -131,22 +146,25 @@ export const browse = query({
             .withIndex("by_status_and_category", (q) =>
               q.eq("status", "listed").eq("category", category),
             );
-    const result = await listed.order("desc").paginate(paginationOpts);
-
-    const page = await Promise.all(
-      result.page.map(async (tool) => {
-        const owner = await ctx.db.get("users", tool.ownerId);
-        return {
-          ...(await withAvailability(ctx, tool, today)),
-          isMine: tool.ownerId === user._id,
-          owner: {
-            displayName: owner?.displayName ?? "Neighbor",
-            isTrustedLender: owner?.isTrustedLender ?? false,
-          },
-        };
-      }),
+    const tools = await listed.order("desc").take(LIST_LIMIT);
+    return await Promise.all(
+      tools.map((tool) => forNeighbors(ctx, tool, user, today)),
     );
-    return { ...result, page };
+  },
+});
+
+// Null when the tool was removed or never existed. The id comes from the page
+// address, so it is plain text until `normalizeId` has checked it.
+export const get = query({
+  args: { toolId: v.string(), today: v.string() },
+  returns: v.union(v.null(), v.object(toolForNeighbors)),
+  handler: async (ctx, { toolId, today }) => {
+    const user = await requireUser(ctx);
+    assertIsoDate(today);
+    const id = ctx.db.normalizeId("tools", toolId);
+    const tool = id === null ? null : await ctx.db.get("tools", id);
+    if (tool === null || tool.status !== "listed") return null;
+    return await forNeighbors(ctx, tool, user, today);
   },
 });
 
@@ -162,7 +180,7 @@ export const listMine = query({
         q.eq("ownerId", user._id).eq("status", "listed"),
       )
       .order("desc")
-      .take(OWN_LIST_LIMIT);
+      .take(LIST_LIMIT);
     return await Promise.all(
       tools.map((tool) => withAvailability(ctx, tool, today)),
     );

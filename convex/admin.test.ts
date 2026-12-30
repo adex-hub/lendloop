@@ -62,11 +62,10 @@ describe("removeTool", () => {
 test("setTrustedLender adds and removes the badge neighbors see", async () => {
   const { owner, borrower, admin } = await createNeighborhood();
   const badge = async () => {
-    const { page } = await borrower.as.query(api.tools.browse, {
+    const tools = await borrower.as.query(api.tools.browse, {
       today: TODAY,
-      ...firstPage,
     });
-    return page[0].owner.isTrustedLender;
+    return tools[0].owner.isTrustedLender;
   };
   for (const isTrustedLender of [true, false]) {
     await admin.as.mutation(api.admin.setTrustedLender, {

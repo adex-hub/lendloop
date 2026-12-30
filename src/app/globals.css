@@ -1,1 +1,93 @@
 @import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-onest), system-ui, sans-serif;
+}
+
+@theme {
+  --color-ink: #1b1b1f;
+  --color-soft: #5c5c66;
+  --color-mute: #a5a5af;
+  --color-line: #dedee4;
+  --color-control: #83838f;
+  --color-wash: #f5f5f8;
+  --color-off: #e8e8ed;
+
+  --color-act: #2343d9;
+  --color-act-deep: #1a33ab;
+  --color-pick: #dfe5ff;
+  --color-good: #17683a;
+  --color-late: #a3271a;
+  --color-late-deep: #861d12;
+  --color-late-wash: #fdebe7;
+  --color-note: #74500a;
+  --color-note-wash: #fff4d6;
+
+  --radius-pic: 20px;
+  --leading-heading: 1.15;
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-pop: pop 0.18s var(--ease-settle);
+  --animate-loading: loading 1.2s ease-in-out infinite alternate;
+
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+  @keyframes loading {
+    to {
+      opacity: 0.5;
+    }
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  /* Lets long tool names wrap inside grids and flex rows. */
+  * {
+    min-width: 0;
+  }
+  body {
+    overflow-x: clip;
+    background: white;
+    color: var(--color-ink);
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    line-height: var(--leading-heading);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h1 {
+    font-size: clamp(28px, 4vw, 38px);
+    letter-spacing: -0.03em;
+  }
+  h2 {
+    font-size: 24px;
+  }
+  button:enabled,
+  [role="switch"],
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-act);
+    outline-offset: 2px;
+  }
+  /* Focused by code, to say where you are. They are not controls. */
+  [tabindex="-1"]:is(h1, h2, main, li):focus {
+    outline: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
