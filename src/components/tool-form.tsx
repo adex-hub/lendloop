@@ -90,7 +90,11 @@ export function ToolForm({ tool, onSave, onDone, onClose }: ToolFormProps) {
   }
 
   return (
-    <Dialog title={tool ? "Edit tool" : "Add a tool"} onClose={onClose}>
+    <Dialog
+      title={tool ? "Edit tool" : "Add a tool"}
+      onClose={onClose}
+      ignoreClicksOutside
+    >
       <form noValidate onSubmit={onSubmit} className="grid gap-4">
         <div className="grid gap-[5px]">
           <label className="font-semibold" htmlFor={`${id}-name`}>

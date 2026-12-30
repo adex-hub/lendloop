@@ -10,18 +10,24 @@ import { ErrorNote } from "./ui";
 type DialogProps = {
   title: string;
   onClose: () => void;
+  // For forms, so that a stray click outside can't lose what was typed.
+  ignoreClicksOutside?: boolean;
   children: ReactNode;
 };
 
-// Render it only while it should be open. A click outside does not close it,
-// so nobody loses a half-filled form by accident.
-export function Dialog({ title, onClose, children }: DialogProps) {
+// Render it only while it should be open.
+export function Dialog({
+  title,
+  onClose,
+  ignoreClicksOutside = false,
+  children,
+}: DialogProps) {
   const popup = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <BaseDialog.Root
       open
-      disablePointerDismissal
+      disablePointerDismissal={ignoreClicksOutside}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
