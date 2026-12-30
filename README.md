@@ -46,6 +46,9 @@ accounts, and Node 22 or later.
    npm run dev
    ```
 
+Everything else you may need to run, such as making someone an admin, is in
+[docs/commands.md](docs/commands.md).
+
 ## Demo data
 
 An empty board is hard to try out. This adds six neighbors, about 30 tools and
