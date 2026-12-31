@@ -151,9 +151,16 @@ MB, so 1 GB is too tight).
    ssh -N lendloop-n8n
    ```
 
-   Then follow steps 4 to 6 of [Set it up](#set-it-up), with a **new** secret
-   and a Discord channel of its own. Set `AUTOMATION_SECRET` on the production
-   deployment.
+   Make a **new** secret. This gives it to the live backend and copies it, both
+   without showing it. Paste it into LendLoop signing secret > Hmac Secret
+   before copying anything else.
+
+   ```bash
+   openssl rand -hex 32 | tr -d '\n' | tee >(pbcopy) | npx convex env set --prod AUTOMATION_SECRET --force
+   ```
+
+   Then follow steps 5 and 6 of [Set it up](#set-it-up), with a Discord channel
+   of its own.
 
 8. **Tell the live backend** where n8n is:
 
@@ -174,6 +181,13 @@ and its credentials are deleted with it.
   demo data includes late loans. Run it again and nothing is sent twice.
 - **Failure:** stop n8n with `docker compose --project-directory n8n stop`,
   request a tool, then start it again. The message arrives on a later attempt.
+
+**No message?** Look at Request notification > Executions in n8n:
+
+- No run at all: the workflow is not published, or Convex has the wrong
+  `N8N_WEBHOOK_URL`.
+- The run ends at "Answer: refused": the two secrets differ.
+- "Post to Discord" is red: the webhook URL is wrong.
 
 ## How it stays safe and reliable
 
