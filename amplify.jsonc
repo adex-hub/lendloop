@@ -1,0 +1,15 @@
+{
+  // How AWS Amplify builds the app. See docs/deploy.md.
+  "name": "lendloop",
+  "deploy": {
+    "install": "npm ci",
+    // Updates the live backend and builds the site against it. The live
+    // backend changes only if the site builds.
+    "build": "npx convex deploy --cmd-url-env-var-name NEXT_PUBLIC_CONVEX_URL --cmd 'npm run build:amplify'",
+    "output_directory": ".amplify"
+  },
+  "env": {
+    "production": {},
+    "preview": {}
+  }
+}
