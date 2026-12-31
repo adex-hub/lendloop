@@ -53,23 +53,30 @@ export function AdminTabs({ children }: { children: ReactNode }) {
   }
   return (
     <>
-      <PageHead title="Admin" />
-      <nav
-        className="mb-6 flex gap-1.5 border-b border-line"
-        aria-label="Admin sections"
-      >
-        {TABS.map(({ href, label }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={pathname === href ? "page" : undefined}
-            className="-mb-px min-h-11 border-b-3 border-transparent px-3 py-2.5 font-medium text-soft aria-[current=page]:border-act aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-      {children}
+      {/* Stays in view while the list scrolls. The negative margins let it
+          cover the page's padding, so rows don't show around it. */}
+      <div className="sticky top-0 z-5 -mx-4 mb-6 bg-white px-4 pt-3 md:-mx-5 md:px-5">
+        <h1 tabIndex={-1} className="mb-2">
+          Admin
+        </h1>
+        <nav
+          className="flex gap-1.5 border-b border-line"
+          aria-label="Admin sections"
+        >
+          {TABS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={pathname === href ? "page" : undefined}
+              className="-mb-px min-h-11 border-b-3 border-transparent px-3 py-2.5 font-medium text-soft aria-[current=page]:border-act aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      </div>
+      {/* Stops focused rows and buttons from ending up behind it. */}
+      <div className="**:scroll-mt-36">{children}</div>
     </>
   );
 }

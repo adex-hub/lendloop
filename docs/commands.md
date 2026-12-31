@@ -70,6 +70,17 @@ Remove all of it, including requests real people made for demo tools:
 npx convex run demo:clear
 ```
 
+## n8n
+
+[automations.md](automations.md) covers the first setup. After that:
+
+| To | Run |
+| --- | --- |
+| Start n8n, then open http://localhost:5678 | `docker compose --project-directory n8n up -d` |
+| Start it with a public address for Convex | `docker compose --project-directory n8n --profile tunnel up -d` |
+| Stop everything, keeping your data | `docker compose --project-directory n8n --profile tunnel stop` |
+| See what came of each message | `npx convex data automationEvents` |
+
 ## Look at the data and logs
 
 | To | Run |

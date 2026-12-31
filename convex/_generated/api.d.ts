@@ -9,12 +9,16 @@
  */
 
 import type * as admin from "../admin.js";
+import type * as automation from "../automation.js";
 import type * as demo from "../demo.js";
+import type * as http from "../http.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_automation from "../lib/automation.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_demoData from "../lib/demoData.js";
 import type * as lib_errors from "../lib/errors.js";
 import type * as lib_loans from "../lib/loans.js";
+import type * as lib_signing from "../lib/signing.js";
 import type * as lib_tools from "../lib/tools.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as loans from "../loans.js";
@@ -29,12 +33,16 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
+  automation: typeof automation;
   demo: typeof demo;
+  http: typeof http;
   "lib/auth": typeof lib_auth;
+  "lib/automation": typeof lib_automation;
   "lib/dates": typeof lib_dates;
   "lib/demoData": typeof lib_demoData;
   "lib/errors": typeof lib_errors;
   "lib/loans": typeof lib_loans;
+  "lib/signing": typeof lib_signing;
   "lib/tools": typeof lib_tools;
   "lib/validators": typeof lib_validators;
   loans: typeof loans;
@@ -68,4 +76,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  notificationPool: import("@convex-dev/workpool/_generated/component.js").ComponentApi<"notificationPool">;
+};

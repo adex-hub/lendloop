@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import workpool from "@convex-dev/workpool/test";
 import { convexTest } from "convex-test";
 import { expect, vi } from "vitest";
 import { api, internal } from "./_generated/api";
@@ -20,10 +21,16 @@ export type Backend = ReturnType<typeof convexTest<typeof schema.tables>>;
 
 export function createBackend() {
   setDay(TODAY);
-  return convexTest(schema, modules);
+  const t = convexTest(schema, modules);
+  workpool.register(t, "notificationPool");
+  return t;
 }
 
-export async function signUp(t: Backend, givenName: string, familyName = "Obi") {
+export async function signUp(
+  t: Backend,
+  givenName: string,
+  familyName = "Obi",
+) {
   const as = t.withIdentity({ subject: givenName, givenName, familyName });
   const id = await as.mutation(api.users.syncProfile, {});
   return { as, id };

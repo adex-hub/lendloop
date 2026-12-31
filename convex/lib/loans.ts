@@ -1,5 +1,7 @@
+import type { WithoutSystemFields } from "convex/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
+import { queueNotification } from "./automation";
 import { type DateRange, rangesOverlap, todayAroundTheWorld } from "./dates";
 import { fail } from "./errors";
 
@@ -56,16 +58,30 @@ export async function getLoanForParticipant(
   return { loan, isOwner: loan.ownerId === userId };
 }
 
-// The only place a loan's status changes, so no change can skip the history.
-// Stage 3 will schedule the n8n webhook from here and from `createRequest`.
+// Demo data passes `notify: false`, so loading it does not send messages about
+// things nobody did.
+type EventOptions = { notify?: boolean };
+
+async function addLoanEvent(
+  ctx: MutationCtx,
+  event: WithoutSystemFields<Doc<"loanEvents">>,
+  { notify = true }: EventOptions,
+): Promise<void> {
+  const eventId = await ctx.db.insert("loanEvents", event);
+  if (notify) await queueNotification(ctx, event.loanId, eventId);
+}
+
+// The only place a loan's status changes, so no change can skip the history or
+// the notification.
 export async function changeLoanStatus(
   ctx: MutationCtx,
   loanId: Id<"loans">,
   status: FinalOrApproved,
   actorId: Id<"users">,
+  options: EventOptions = {},
 ): Promise<void> {
   await ctx.db.patch("loans", loanId, { status });
-  await ctx.db.insert("loanEvents", { loanId, type: status, actorId });
+  await addLoanEvent(ctx, { loanId, type: status, actorId }, options);
 }
 
 export async function createRequest(
@@ -75,12 +91,16 @@ export async function createRequest(
     ownerId: Id<"users">;
     borrowerId: Id<"users">;
   },
+  options: EventOptions = {},
 ): Promise<Id<"loans">> {
-  const loanId = await ctx.db.insert("loans", { ...request, status: "pending" });
-  await ctx.db.insert("loanEvents", {
-    loanId,
-    type: "requested",
-    actorId: request.borrowerId,
+  const loanId = await ctx.db.insert("loans", {
+    ...request,
+    status: "pending",
   });
+  await addLoanEvent(
+    ctx,
+    { loanId, type: "requested", actorId: request.borrowerId },
+    options,
+  );
   return loanId;
 }

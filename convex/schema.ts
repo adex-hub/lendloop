@@ -64,14 +64,14 @@ export default defineSchema({
     .index("by_status_and_endDate", ["status", "endDate"]),
 
   // Append-only record of what people did to a loan, written in the same
-  // transaction as the change. In stage 3 an event's _id identifies its webhook.
+  // transaction as the change. An event's _id identifies its notification.
   loanEvents: defineTable({
     loanId: v.id("loans"),
     type: loanEventType,
     actorId: v.id("users"),
   }).index("by_loan", ["loanId"]),
 
-  // What n8n reports back about a loan. Nothing writes here until stage 3.
+  // What came of each notification and reminder about a loan.
   // Convex has no unique constraint, so the write-back must look the key up in
   // `by_idempotencyKey` first. Mutations are serializable, so that is race-free.
   automationEvents: defineTable({
