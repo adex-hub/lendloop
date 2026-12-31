@@ -1,9 +1,9 @@
 import { Workpool } from "@convex-dev/workpool";
-import type { Infer } from "convex/values";
+import { type Infer, v } from "convex/values";
 import { components, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
 import { env, type MutationCtx, type QueryCtx } from "../_generated/server";
-import type { automationKind, automationOutcome } from "./validators";
+import { automationKind, automationOutcome } from "./validators";
 
 // Convex runs an action at most once, so on its own a notification would be
 // lost whenever n8n is off. The pool tries again after 10 seconds, then waits
@@ -49,6 +49,35 @@ export async function findAutomationEvent(
       q.eq("idempotencyKey", idempotencyKey),
     )
     .unique();
+}
+
+// The latest message about a loan, for showing on its row. Null if none was
+// ever tried, as when n8n is not set up.
+export const loanActivity = v.union(
+  v.null(),
+  v.object({
+    kind: automationKind,
+    outcome: automationOutcome,
+    at: v.number(),
+  }),
+);
+
+export async function latestActivity(
+  ctx: QueryCtx,
+  loanId: Id<"loans">,
+): Promise<Infer<typeof loanActivity>> {
+  const event = await ctx.db
+    .query("automationEvents")
+    .withIndex("by_loan", (q) => q.eq("loanId", loanId))
+    .order("desc")
+    .first();
+  return (
+    event && {
+      kind: event.kind,
+      outcome: event.outcome,
+      at: event._creationTime,
+    }
+  );
 }
 
 // Safe to repeat: the same key never makes a second row. A later success

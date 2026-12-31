@@ -3,7 +3,7 @@
 import type { FunctionReturnType } from "convex/server";
 import type { ReactNode } from "react";
 import { countDays, daysBetween, formatRange, fullDay } from "@/lib/dates";
-import { type LoanStage, stageOf } from "@/lib/loans";
+import { describeActivity, type LoanStage, stageOf } from "@/lib/loans";
 import type { api } from "../../convex/_generated/api";
 import { LoanStatus } from "./loan-status";
 import { Row } from "./row";
@@ -112,6 +112,11 @@ export function LoanRow({
           >
             {timing(loan, stage, today)}
           </span>
+          {loan.activity && !PAST.includes(stage) && (
+            <span className="text-sm/normal text-soft">
+              {describeActivity(loan.activity, today)}
+            </span>
+          )}
         </>
       }
       actions={actions ?? <LoanStatus stage={stage} />}

@@ -10,7 +10,7 @@ import { type ReactNode, useState } from "react";
 import { toast } from "sonner";
 import { formatRange } from "@/lib/dates";
 import { focusRow } from "@/lib/focus";
-import { stageOf } from "@/lib/loans";
+import { describeActivity, stageOf } from "@/lib/loans";
 import { CATEGORIES } from "@/lib/tools";
 import { useAction } from "@/lib/use-action";
 import { useInfiniteList } from "@/lib/use-infinite-list";
@@ -330,6 +330,11 @@ function Loans() {
                 )}
               >
                 <LoanStatus stage={stageOf(loan, today)} />
+                {loan.activity && (
+                  <span className="block text-sm/normal text-soft">
+                    {describeActivity(loan.activity, today)}
+                  </span>
+                )}
               </td>
             </tr>
           ))}
