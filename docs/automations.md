@@ -75,6 +75,97 @@ You need Docker Desktop running and a Discord server of your own.
 commands then. The reminders do not need the tunnel, because there n8n is the
 one calling.
 
+## Run it on a server
+
+The live site uses a second n8n, on a small AWS Lightsail server, so messages do
+not depend on anyone's computer. It is the same setup with a fixed address in
+place of the tunnel. It costs $12 a month (2 GB of memory; n8n needs about 600
+MB, so 1 GB is too tight).
+
+1. **Make a login key.** The server accepts no passwords.
+
+   ```bash
+   ssh-keygen -t ed25519 -f ~/.ssh/lendloop_n8n
+   ```
+
+   ```bash
+   aws lightsail import-key-pair --key-pair-name lendloop-n8n --public-key-base64 "$(cat ~/.ssh/lendloop_n8n.pub)"
+   ```
+
+2. **Create the server.** `server-setup.sh` installs Docker and turns on
+   automatic security updates.
+
+   ```bash
+   aws lightsail create-instances --instance-names lendloop-n8n-server --availability-zone eu-north-1a --blueprint-id ubuntu_24_04 --bundle-id small_3_0 --key-pair-name lendloop-n8n --user-data file://n8n/server-setup.sh
+   ```
+
+3. **Give it a fixed address,** and open only web traffic and key logins.
+
+   ```bash
+   aws lightsail allocate-static-ip --static-ip-name lendloop-n8n-ip
+   ```
+
+   ```bash
+   aws lightsail attach-static-ip --static-ip-name lendloop-n8n-ip --instance-name lendloop-n8n-server
+   ```
+
+   ```bash
+   aws lightsail put-instance-public-ports --instance-name lendloop-n8n-server --port-infos fromPort=22,toPort=22,protocol=tcp fromPort=80,toPort=80,protocol=tcp fromPort=443,toPort=443,protocol=tcp
+   ```
+
+4. **Add the server to `~/.ssh/config`,** with its fixed address:
+
+   ```
+   Host lendloop-n8n
+     HostName 203.0.113.10
+     User ubuntu
+     IdentityFile ~/.ssh/lendloop_n8n
+     IdentitiesOnly yes
+     LocalForward 5679 localhost:5678
+   ```
+
+5. **Copy the files,** once `~/lendloop/ready` exists on the server:
+
+   ```bash
+   COPYFILE_DISABLE=1 tar -C n8n --exclude .env -cf - . | ssh lendloop-n8n 'mkdir -p lendloop/n8n && tar -C lendloop/n8n -xf -'
+   ```
+
+   There, create `lendloop/n8n/.env`. `N8N_HOST` is the fixed address with
+   dashes. sslip.io is a free service that turns it into a web address, so no
+   domain is needed.
+
+   ```
+   COMPOSE_FILE=docker-compose.yml:docker-compose.server.yml
+   N8N_HOST=203-0-113-10.sslip.io
+   CONVEX_SITE_URL=https://your-live-deployment.convex.site
+   TIMEZONE=UTC
+   ```
+
+6. **Start it** on the server, in `lendloop/n8n`: `docker compose up -d`, then
+   `./import.sh`.
+
+7. **Open the editor** through a private connection. Leave this running and go
+   to http://localhost:5679.
+
+   ```bash
+   ssh -N lendloop-n8n
+   ```
+
+   Then follow steps 4 to 6 of [Set it up](#set-it-up), with a **new** secret
+   and a Discord channel of its own. Set `AUTOMATION_SECRET` on the production
+   deployment.
+
+8. **Tell the live backend** where n8n is:
+
+   ```bash
+   npx convex env set --prod N8N_WEBHOOK_URL https://203-0-113-10.sslip.io/webhook/loan-event
+   ```
+
+To remove it all and stop the cost, delete the server and release the address:
+`aws lightsail delete-instance --instance-name lendloop-n8n-server`, then
+`aws lightsail release-static-ip --static-ip-name lendloop-n8n-ip`. The n8n login
+and its credentials are deleted with it.
+
 ## Try it
 
 - **Notification:** request a tool in the app. A message should appear in
@@ -105,7 +196,9 @@ one calling.
   lose messages.
 - Everyone in the Discord channel sees every message. It stands in for private
   email, since LendLoop stores no contact details.
-- If the computer is off at 9:00, that day's reminders are skipped. Late loans
+- There are no backups of the server. The workflows are in the project, so only
+  the login and the two credentials would need setting up again.
+- If the computer or server is off at 9:00, that day's reminders are skipped. Late loans
   are picked up the next day.
 - Error alerts also go through Discord, so they stop if Discord is down. The
   records in n8n and Convex remain.

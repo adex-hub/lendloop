@@ -92,6 +92,7 @@ updates the site and the live backend.
 | Put the current folder online without merging | `aws amplifygen3 deploy --env production` |
 | See which settings the site has | `aws amplifygen3 var list --env production` |
 | Watch the live backend | `npx convex logs --prod` |
+| Open the live n8n at http://localhost:5679 | `ssh -N lendloop-n8n` |
 
 ## Look at the data and logs
 
