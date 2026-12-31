@@ -78,11 +78,11 @@ Finishing:
 
 ## 6. README
 
-- [ ] Setup, including n8n and every environment variable
-- [ ] How the parts fit together
-- [ ] Security decisions, and what data we chose not to store
-- [ ] Known gap: neighbors can't contact each other to arrange a pickup
-- [ ] What would change to run this in production
+- [x] Setup, including n8n and every environment variable
+- [x] How the parts fit together
+- [x] Security decisions, and what data we chose not to store
+- [x] Known gap: neighbors can't contact each other to arrange a pickup
+- [x] What would change to run this in production
 
 ## 7. Before sharing
 
