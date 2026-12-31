@@ -4,7 +4,7 @@ A neighborhood tool-lending board: list tools you are willing to lend, and
 request to borrow from your neighbors.
 
 The data model, permission rules, sign-in and screens are in place; the n8n
-automations come next.
+automations come next. [docs/todo.md](docs/todo.md) lists what is left.
 
 ## Setup
 
