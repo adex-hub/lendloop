@@ -48,20 +48,25 @@ export const seed = internalMutation({
     }
 
     const now = Date.now();
+    const quiet = { notify: false };
     for (const { tool, borrower, days, status } of LOANS) {
       const ownerId = people[TOOLS[tool].owner];
-      const loanId = await createRequest(ctx, {
-        toolId: tools[tool],
-        ownerId,
-        borrowerId: people[borrower],
-        startDate: toIsoDate(now + days[0] * DAY_MS),
-        endDate: toIsoDate(now + days[1] * DAY_MS),
-      });
+      const loanId = await createRequest(
+        ctx,
+        {
+          toolId: tools[tool],
+          ownerId,
+          borrowerId: people[borrower],
+          startDate: toIsoDate(now + days[0] * DAY_MS),
+          endDate: toIsoDate(now + days[1] * DAY_MS),
+        },
+        quiet,
+      );
       if (status === "returned") {
-        await changeLoanStatus(ctx, loanId, "approved", ownerId);
+        await changeLoanStatus(ctx, loanId, "approved", ownerId, quiet);
       }
       if (status !== "pending") {
-        await changeLoanStatus(ctx, loanId, status, ownerId);
+        await changeLoanStatus(ctx, loanId, status, ownerId, quiet);
       }
     }
     return null;
