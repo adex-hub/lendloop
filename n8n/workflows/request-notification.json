@@ -1,0 +1,294 @@
+{
+  "id": "LendLoopNotify01",
+  "name": "LendLoop: request notification",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Request notification\nConvex calls this when a request is made, approved, declined, cancelled or returned.\n\nThe signature is checked before anything else. Convex gets its answer only after Discord has taken the message, so if any step fails, Convex tries again.",
+        "width": 700,
+        "height": 200
+      },
+      "id": "10000000-0001-4000-8000-000000000000",
+      "name": "About 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "loan-event",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "10000000-0002-4000-8000-000000000000",
+      "name": "Loan event from Convex",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -220,
+        0
+      ],
+      "webhookId": "loan-event"
+    },
+    {
+      "parameters": {
+        "operation": "text",
+        "destinationKey": "text",
+        "options": {}
+      },
+      "id": "10000000-0003-4000-8000-000000000000",
+      "name": "Read the exact text sent",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "=loan-event.{{ $('Loan event from Convex').item.json.headers['x-lendloop-timestamp'] }}.{{ $json.text }}",
+        "dataPropertyName": "signature",
+        "encoding": "hex"
+      },
+      "id": "10000000-0004-4000-8000-000000000000",
+      "name": "Work out the signature",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "credentials": {
+        "crypto": {
+          "id": "LendLoopSecret01",
+          "name": "LendLoop signing secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const headers = $(\"Loan event from Convex\").first().json.headers;\nconst expected = $input.first().json.signature;\nconst received = String(headers[\"x-lendloop-signature\"] ?? \"\");\n\n// Looks at every character even after a difference, so the time it takes does\n// not reveal how much of a guess was right.\nlet difference = expected.length ^ received.length;\nfor (let i = 0; i < expected.length; i++) {\n  difference |= expected.charCodeAt(i) ^ (received.charCodeAt(i) || 0);\n}\n\nconst age = Math.abs(Date.now() - Number(headers[\"x-lendloop-timestamp\"]));\nconst isGenuine = difference === 0 && age <= 5 * 60 * 1000;\nreturn [{ json: { isGenuine } }];"
+      },
+      "id": "10000000-0005-4000-8000-000000000000",
+      "name": "Check signature and age",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "genuine",
+              "leftValue": "={{ $json.isGenuine }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "10000000-0006-4000-8000-000000000000",
+      "name": "Is it really from LendLoop?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const event = $(\"Loan event from Convex\").first().json.body;\n// Names come from members, so stop them from tagging everyone in the channel or\n// changing how the message looks.\nconst clean = (text) =>\n  String(text).replace(/[\\\\*_~`|>#\\[\\]()<]/g, \"\\\\$&\").replace(/@/g, \"@\\u200b\");\nconst day = (date) => DateTime.fromISO(date).toFormat(\"d LLL\");\n\nconst to = `**${clean(event.recipientName)}**`;\nconst other = clean(event.otherName);\nconst tool = clean(event.toolName);\nconst dates =\n  event.startDate === event.endDate\n    ? `on ${day(event.startDate)}`\n    : `from ${day(event.startDate)} to ${day(event.endDate)}`;\n\nconst messages = {\n  requested: `${to}, ${other} would like to borrow your ${tool} ${dates}.`,\n  approved: `${to}, ${other} said yes! ${tool} is yours ${dates}.`,\n  declined: `${to}, your request for ${tool} ${dates} was declined.`,\n  cancelled: `${to}, ${other} cancelled the booking of ${tool} ${dates}.`,\n  returned: `${to}, ${other} marked ${tool} as returned. Thank you!`,\n};\nif (!messages[event.type]) throw new Error(`Unknown event: ${event.type}`);\nreturn [{ json: { message: messages[event.type] } }];"
+      },
+      "id": "10000000-0007-4000-8000-000000000000",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $json.message }}",
+        "options": {
+          "flags": [
+            "SUPPRESS_EMBEDS"
+          ],
+          "wait": true
+        }
+      },
+      "id": "10000000-0008-4000-8000-000000000000",
+      "name": "Post to Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "LendLoopDiscord1",
+          "name": "LendLoop Discord channel"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"sent\": true }",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "10000000-0009-4000-8000-000000000000",
+      "name": "Answer: done",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1340,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{ \"error\": \"Unauthorized\" }",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "10000000-0010-4000-8000-000000000000",
+      "name": "Answer: refused",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        900,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Loan event from Convex": {
+      "main": [
+        [
+          {
+            "node": "Read the exact text sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the exact text sent": {
+      "main": [
+        [
+          {
+            "node": "Work out the signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Work out the signature": {
+      "main": [
+        [
+          {
+            "node": "Check signature and age",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check signature and age": {
+      "main": [
+        [
+          {
+            "node": "Is it really from LendLoop?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it really from LendLoop?": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Answer: refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Post to Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to Discord": {
+      "main": [
+        [
+          {
+            "node": "Answer: done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "LendLoopErrors01"
+  },
+  "active": false,
+  "pinData": {}
+}

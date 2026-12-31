@@ -1,0 +1,497 @@
+{
+  "id": "LendLoopOverdue1",
+  "name": "LendLoop: overdue reminders",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Overdue reminders\nRuns every day at 9:00. It asks Convex which loans are late, reminds each borrower, and tells Convex how each one went.\n\nConvex leaves out loans that already had today's reminder, so running this twice is safe. A reminder counts as sent only if Discord returns the id of the posted message. One failed reminder doesn't stop the others, but the run ends as failed so that it gets noticed.",
+        "width": 700,
+        "height": 220
+      },
+      "id": "20000000-0001-4000-8000-000000000000",
+      "name": "About 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -300
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "id": "20000000-0002-4000-8000-000000000000",
+      "name": "Every day at 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -220,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "20000000-0003-4000-8000-000000000000",
+      "name": "Run it now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "convexUrl-0",
+              "name": "convexUrl",
+              "value": "https://your-deployment-123.convex.site",
+              "type": "string"
+            },
+            {
+              "id": "timestamp-1",
+              "name": "timestamp",
+              "value": "={{ Date.now().toString() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "20000000-0004-4000-8000-000000000000",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        0,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "=overdue-loans.{{ $json.timestamp }}.",
+        "dataPropertyName": "signature",
+        "encoding": "hex"
+      },
+      "id": "20000000-0005-4000-8000-000000000000",
+      "name": "Sign the question",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        220,
+        80
+      ],
+      "credentials": {
+        "crypto": {
+          "id": "LendLoopSecret01",
+          "name": "LendLoop signing secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.convexUrl }}/automation/overdue-loans",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-lendloop-timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "x-lendloop-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "20000000-0006-4000-8000-000000000000",
+      "name": "Which loans are late?",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        80
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "loans",
+        "options": {}
+      },
+      "id": "20000000-0007-4000-8000-000000000000",
+      "name": "One by one",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        660,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "20000000-0008-4000-8000-000000000000",
+      "name": "For each late loan",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        880,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const results = $input.all().map((item) => item.json.outcome);\nconst failed = results.filter((outcome) => outcome !== \"sent\").length;\n// Failing the run on purpose starts the error workflow.\nif (failed > 0) {\n  throw new Error(`${failed} of ${results.length} reminders need a look.`);\n}\nreturn [{ json: { reminders: results.length } }];"
+      },
+      "id": "20000000-0009-4000-8000-000000000000",
+      "name": "Did any fail?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const loan = $input.first().json;\n// Names come from members, so stop them from tagging everyone in the channel or\n// changing how the message looks.\nconst clean = (text) =>\n  String(text).replace(/[\\\\*_~`|>#\\[\\]()<]/g, \"\\\\$&\").replace(/@/g, \"@\\u200b\");\nconst day = (date) => DateTime.fromISO(date).toFormat(\"d LLL\");\n\nconst message =\n  `**${clean(loan.borrowerName)}**, ${clean(loan.toolName)} was due back on ` +\n  `${day(loan.endDate)}. Please return it, so the next neighbor can use it.`;\nreturn [{ json: { message } }];"
+      },
+      "id": "20000000-0010-4000-8000-000000000000",
+      "name": "Write the reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $json.message }}",
+        "options": {
+          "flags": [
+            "SUPPRESS_EMBEDS"
+          ],
+          "wait": true
+        }
+      },
+      "id": "20000000-0011-4000-8000-000000000000",
+      "name": "Remind on Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "LendLoopDiscord1",
+          "name": "LendLoop Discord channel"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "outcome-0",
+              "name": "outcome",
+              "value": "={{ $json.id ? 'sent' : 'failed' }}",
+              "type": "string"
+            },
+            {
+              "id": "timestamp-1",
+              "name": "timestamp",
+              "value": "={{ Date.now().toString() }}",
+              "type": "string"
+            },
+            {
+              "id": "body-2",
+              "name": "body",
+              "value": "={{ JSON.stringify({ loanId: $('For each late loan').first().json.loanId, reminderDate: $('For each late loan').first().json.reminderDate, outcome: $json.id ? 'sent' : 'failed' }) }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "20000000-0012-4000-8000-000000000000",
+      "name": "Prepare the report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1560,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "action": "hmac",
+        "type": "SHA256",
+        "value": "=reminder-result.{{ $json.timestamp }}.{{ $json.body }}",
+        "dataPropertyName": "signature",
+        "encoding": "hex"
+      },
+      "id": "20000000-0013-4000-8000-000000000000",
+      "name": "Sign the report",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        160
+      ],
+      "credentials": {
+        "crypto": {
+          "id": "LendLoopSecret01",
+          "name": "LendLoop signing secret"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.convexUrl }}/automation/reminder-result",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-lendloop-timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "x-lendloop-signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "20000000-0014-4000-8000-000000000000",
+      "name": "Tell Convex how it went",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2000,
+        160
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "outcome-0",
+              "name": "outcome",
+              "value": "={{ $json.saved === true ? $('Prepare the report').first().json.outcome : 'not saved' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "20000000-0015-4000-8000-000000000000",
+      "name": "Keep the result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2220,
+        160
+      ]
+    }
+  ],
+  "connections": {
+    "Every day at 9:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run it now": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Sign the question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign the question": {
+      "main": [
+        [
+          {
+            "node": "Which loans are late?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which loans are late?": {
+      "main": [
+        [
+          {
+            "node": "One by one",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One by one": {
+      "main": [
+        [
+          {
+            "node": "For each late loan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "For each late loan": {
+      "main": [
+        [
+          {
+            "node": "Did any fail?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write the reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the reminder": {
+      "main": [
+        [
+          {
+            "node": "Remind on Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remind on Discord": {
+      "main": [
+        [
+          {
+            "node": "Prepare the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the report": {
+      "main": [
+        [
+          {
+            "node": "Sign the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sign the report": {
+      "main": [
+        [
+          {
+            "node": "Tell Convex how it went",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell Convex how it went": {
+      "main": [
+        [
+          {
+            "node": "Keep the result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep the result": {
+      "main": [
+        [
+          {
+            "node": "For each late loan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "LendLoopErrors01"
+  },
+  "active": false,
+  "pinData": {}
+}

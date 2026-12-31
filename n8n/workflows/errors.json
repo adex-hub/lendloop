@@ -1,0 +1,104 @@
+{
+  "id": "LendLoopErrors01",
+  "name": "LendLoop: errors",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Errors\nRuns when one of the other two workflows fails, and posts what broke.\n\nIf Discord itself is down, this can't post either. The failed run is still listed under Executions, and Convex keeps its own record.",
+        "width": 560,
+        "height": 180
+      },
+      "id": "30000000-0001-4000-8000-000000000000",
+      "name": "About 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -260,
+        -240
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "30000000-0002-4000-8000-000000000000",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { workflow, execution } = $input.first().json;\n// A Discord webhook address is a secret, so it must not end up in the channel.\nconst reason = String(execution?.error?.message ?? \"Unknown error\")\n  .replace(/https?:\\/\\/\\S+/g, \"[address]\")\n  .replace(/[`@]/g, \"\")\n  .slice(0, 300);\nconst step = execution?.lastNodeExecuted ?? \"the start\";\nreturn [\n  {\n    json: {\n      message:\n        `⚠️ **${workflow.name}** failed at \"${step}\": ${reason}\\n` +\n        `Run ${execution?.id ?? \"unknown\"}, listed under Executions in n8n.`,\n    },\n  },\n];"
+      },
+      "id": "30000000-0003-4000-8000-000000000000",
+      "name": "Write the alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "operation": "sendLegacy",
+        "content": "={{ $json.message }}",
+        "options": {
+          "flags": [
+            "SUPPRESS_EMBEDS"
+          ],
+          "wait": true
+        }
+      },
+      "id": "30000000-0004-4000-8000-000000000000",
+      "name": "Post the alert",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "LendLoopDiscord1",
+          "name": "LendLoop Discord channel"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Write the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the alert": {
+      "main": [
+        [
+          {
+            "node": "Post the alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}
