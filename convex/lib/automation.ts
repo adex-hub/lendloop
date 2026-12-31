@@ -33,6 +33,12 @@ export async function queueNotification(
   );
 }
 
+// One key per borrower, loan and day, so a loan gets one reminder a day however
+// often the workflow runs.
+export function reminderKey(loanId: Id<"loans">, reminderDate: string): string {
+  return `overdue_reminder:${loanId}:${reminderDate}`;
+}
+
 export async function findAutomationEvent(
   ctx: QueryCtx,
   idempotencyKey: string,

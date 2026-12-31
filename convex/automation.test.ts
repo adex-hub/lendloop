@@ -10,6 +10,8 @@ import {
 } from "./test.setup";
 
 const SECRET = "test-secret-only-used-in-tests";
+const OVERDUE = "/automation/overdue-loans";
+const RESULT = "/automation/reminder-result";
 
 beforeEach(() => {
   vi.stubEnv("AUTOMATION_SECRET", SECRET);
@@ -223,5 +225,128 @@ describe("request notifications", () => {
     await t.mutation(internal.demo.seed, { userId: owner.id });
     await runQueue(t);
     expect(calls).toHaveLength(0);
+  });
+});
+
+describe("overdue reminders", () => {
+  // Due on 12 March, looked at two days later.
+  async function lateLoan() {
+    vi.stubEnv("N8N_WEBHOOK_URL", undefined);
+    const world = await createNeighborhood();
+    const loanId = await requestLoan(
+      world.borrower,
+      world.toolId,
+      "2027-03-11",
+      "2027-03-12",
+    );
+    await world.owner.as.mutation(api.loans.approve, { loanId });
+    setDay("2027-03-14");
+    return { ...world, loanId };
+  }
+
+  async function fetchOverdue(t: Backend) {
+    const response = await t.fetch(OVERDUE, {
+      headers: await signatureHeaders(SECRET, "overdue-loans", ""),
+    });
+    expect(response.status).toBe(200);
+    return (await response.json()).loans;
+  }
+
+  async function report(t: Backend, result: object) {
+    const body = JSON.stringify(result);
+    return await t.fetch(RESULT, {
+      method: "POST",
+      headers: await signatureHeaders(SECRET, "reminder-result", body),
+      body,
+    });
+  }
+
+  test("lists late loans with only what a reminder needs", async () => {
+    const { t, loanId } = await lateLoan();
+    expect(await fetchOverdue(t)).toEqual([
+      {
+        loanId,
+        reminderDate: "2027-03-14",
+        borrowerName: "Bea O.",
+        toolName: "Cordless drill",
+        endDate: "2027-03-12",
+      },
+    ]);
+  });
+
+  test("a loan due today, or already returned, is not late", async () => {
+    const { t, owner, loanId } = await lateLoan();
+    setDay("2027-03-12");
+    expect(await fetchOverdue(t)).toEqual([]);
+    setDay("2027-03-14");
+    await owner.as.mutation(api.loans.markReturned, { loanId });
+    expect(await fetchOverdue(t)).toEqual([]);
+  });
+
+  test("a sent reminder is saved once and not handed out again that day", async () => {
+    const { t, loanId } = await lateLoan();
+    const sent = { loanId, reminderDate: "2027-03-14", outcome: "sent" };
+    expect((await report(t, sent)).status).toBe(200);
+    expect((await report(t, sent)).status).toBe(200);
+
+    expect(await automationsOf(t, loanId)).toEqual([
+      { kind: "overdue_reminder", outcome: "sent" },
+    ]);
+    expect(await fetchOverdue(t)).toEqual([]);
+
+    setDay("2027-03-15");
+    expect(await fetchOverdue(t)).toHaveLength(1);
+  });
+
+  test("a failed reminder can be tried again, and success wins", async () => {
+    const { t, loanId } = await lateLoan();
+    const result = { loanId, reminderDate: "2027-03-14" };
+    await report(t, { ...result, outcome: "failed" });
+    expect(await fetchOverdue(t)).toHaveLength(1);
+
+    await report(t, { ...result, outcome: "sent" });
+    await report(t, { ...result, outcome: "failed" });
+    expect(await automationsOf(t, loanId)).toEqual([
+      { kind: "overdue_reminder", outcome: "sent" },
+    ]);
+  });
+
+  test("both endpoints refuse calls without a valid signature", async () => {
+    const { t, loanId } = await lateLoan();
+    const body = JSON.stringify({
+      loanId,
+      reminderDate: "2027-03-14",
+      outcome: "sent",
+    });
+    const wrongSecret = await signatureHeaders(
+      "wrong",
+      "reminder-result",
+      body,
+    );
+    const wrongPurpose = await signatureHeaders(SECRET, "loan-event", body);
+    for (const headers of [{}, wrongSecret, wrongPurpose]) {
+      const response = await t.fetch(RESULT, { method: "POST", headers, body });
+      expect(response.status).toBe(401);
+      expect((await t.fetch(OVERDUE, { headers })).status).toBe(401);
+    }
+    expect(await automationsOf(t, loanId)).toEqual([]);
+  });
+
+  test("both endpoints are closed while no secret is set", async () => {
+    const { t } = await lateLoan();
+    vi.stubEnv("AUTOMATION_SECRET", undefined);
+    const headers = await signatureHeaders(SECRET, "overdue-loans", "");
+    expect((await t.fetch(OVERDUE, { headers })).status).toBe(401);
+  });
+
+  test("a signed but wrong result is refused", async () => {
+    const { t, loanId, toolId } = await lateLoan();
+    const good = { loanId, reminderDate: "2027-03-14", outcome: "sent" };
+    expect((await report(t, { ...good, outcome: "maybe" })).status).toBe(400);
+    expect((await report(t, { ...good, reminderDate: "soon" })).status).toBe(
+      400,
+    );
+    expect((await report(t, [])).status).toBe(400);
+    expect((await report(t, { ...good, loanId: toolId })).status).toBe(404);
   });
 });

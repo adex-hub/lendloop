@@ -7,9 +7,17 @@ import {
   internalMutation,
   internalQuery,
 } from "./_generated/server";
-import { recordOutcome } from "./lib/automation";
+import {
+  findAutomationEvent,
+  recordOutcome,
+  reminderKey,
+} from "./lib/automation";
 import { signatureHeaders } from "./lib/signing";
-import { loanEventType } from "./lib/validators";
+import { automationOutcome, loanEventType } from "./lib/validators";
+
+// The most reminders one run hands out, oldest first. A neighborhood with more
+// late loans than this in a day would need paging.
+const REMINDER_LIMIT = 100;
 
 // n8n may take a while, because it tries Discord a few times itself.
 const TIMEOUT_MS = 45_000;
@@ -105,5 +113,69 @@ export const notificationFinished = internalMutation({
       idempotencyKey: `request_notification:${eventId}`,
     });
     return null;
+  },
+});
+
+// ---- Overdue reminders: n8n calls Convex, through `http.ts`
+
+export const listOverdue = internalQuery({
+  args: { today: v.string() },
+  returns: v.array(
+    v.object({
+      loanId: v.id("loans"),
+      reminderDate: v.string(),
+      borrowerName: v.string(),
+      toolName: v.string(),
+      endDate: v.string(),
+    }),
+  ),
+  handler: async (ctx, { today }) => {
+    const overdue = ctx.db
+      .query("loans")
+      .withIndex("by_status_and_endDate", (q) =>
+        q.eq("status", "approved").lt("endDate", today),
+      );
+    const due = [];
+    for await (const loan of overdue) {
+      const reminder = await findAutomationEvent(
+        ctx,
+        reminderKey(loan._id, today),
+      );
+      if (reminder?.outcome === "sent") continue;
+      const [tool, borrower] = await Promise.all([
+        ctx.db.get("tools", loan.toolId),
+        ctx.db.get("users", loan.borrowerId),
+      ]);
+      due.push({
+        loanId: loan._id,
+        reminderDate: today,
+        borrowerName: borrower?.displayName ?? "Neighbor",
+        toolName: tool?.name ?? "Removed tool",
+        endDate: loan.endDate,
+      });
+      if (due.length === REMINDER_LIMIT) break;
+    }
+    return due;
+  },
+});
+
+// False if there is no such loan.
+export const recordReminder = internalMutation({
+  args: {
+    loanId: v.string(),
+    reminderDate: v.string(),
+    outcome: automationOutcome,
+  },
+  returns: v.boolean(),
+  handler: async (ctx, { loanId, reminderDate, outcome }) => {
+    const id = ctx.db.normalizeId("loans", loanId);
+    if (id === null || (await ctx.db.get("loans", id)) === null) return false;
+    await recordOutcome(ctx, {
+      loanId: id,
+      kind: "overdue_reminder",
+      outcome,
+      idempotencyKey: reminderKey(id, reminderDate),
+    });
+    return true;
   },
 });
