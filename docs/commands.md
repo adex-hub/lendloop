@@ -81,6 +81,18 @@ npx convex run demo:clear
 | Stop everything, keeping your data | `docker compose --project-directory n8n --profile tunnel stop` |
 | See what came of each message | `npx convex data automationEvents` |
 
+## The live site
+
+[deploy.md](deploy.md) covers the first setup. After that, merging to `main`
+updates the site and the live backend.
+
+| To | Run |
+| --- | --- |
+| Sign the AWS tool in again | `aws login` |
+| Put the current folder online without merging | `aws amplifygen3 deploy --env production` |
+| See which settings the site has | `aws amplifygen3 var list --env production` |
+| Watch the live backend | `npx convex logs --prod` |
+
 ## Look at the data and logs
 
 | To | Run |

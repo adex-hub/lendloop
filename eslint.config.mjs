@@ -9,6 +9,7 @@ const eslintConfig = defineConfig([
   ...convexPlugin.configs.recommended,
   globalIgnores([
     ".next/**",
+    ".amplify/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
