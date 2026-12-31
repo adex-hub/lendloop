@@ -59,7 +59,9 @@ When things go wrong:
 
 Finishing:
 
-- [ ] Set it up with your own n8n, Discord and tunnel ([steps](automations.md))
+- [x] Set up your own n8n and Discord ([steps](automations.md)), and send real
+  overdue reminders
+- [x] Get a real request notification in Discord, through the tunnel
 - [x] Workflows exported as JSON, with no secrets in them
 - [ ] Bonus: show "Reminder sent 2 days ago" on a loan
 
