@@ -1,0 +1,18 @@
+# Added to docker-compose.yml on the server, where n8n serves the live site.
+# See "Run it on a server" in docs/automations.md.
+services:
+  # Has a fixed public address here, so there is no tunnel. Caddy gets and renews
+  # the certificate for it.
+  gateway:
+    profiles: !reset []
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      N8N_HOST: ${N8N_HOST:?Set N8N_HOST in n8n/.env}
+    volumes:
+      - ./Caddyfile.server:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+
+volumes:
+  caddy-data:
