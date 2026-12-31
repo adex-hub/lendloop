@@ -72,8 +72,8 @@ Finishing:
 - [x] Live Convex database, separate from the development one
 - [x] Deploy to AWS Amplify
 - [x] Make the owner an admin on the live site
-- [ ] Try borrowing and lending there with two real accounts
-- [ ] Move n8n to a small server, so messages work for the live site
+- [x] Try borrowing and lending there with two real accounts
+- [x] Move n8n to a small server, so messages work for the live site
 - [ ] Invite friends to list tools
 
 ## 6. README
