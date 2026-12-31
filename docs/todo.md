@@ -70,8 +70,8 @@ Finishing:
 - [x] Check that the app builds for AWS Amplify
 - [x] Create the AWS account ([steps](deploy.md))
 - [x] Live Convex database, separate from the development one
-- [ ] Deploy to AWS Amplify
-- [ ] Make the owner an admin on the live site
+- [x] Deploy to AWS Amplify
+- [x] Make the owner an admin on the live site
 - [ ] Try borrowing and lending there with two real accounts
 - [ ] Move n8n to a small server, so messages work for the live site
 - [ ] Invite friends to list tools
