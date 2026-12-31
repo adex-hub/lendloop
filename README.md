@@ -72,6 +72,11 @@ remove it all, along with any requests made for demo tools:
 npx convex run demo:clear
 ```
 
+## Put it online
+
+The website runs on AWS Amplify, next to a live Convex deployment. Follow
+[docs/deploy.md](docs/deploy.md).
+
 ## Checks
 
 These need no accounts or keys:
