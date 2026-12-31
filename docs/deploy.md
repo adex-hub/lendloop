@@ -108,11 +108,11 @@ The live database starts empty. Demo data can be added with
 - **Sign-in is Clerk's development version,** because the live version needs a
   domain you own. It allows up to 100 users. Development and the live site share
   the same sign-ins, but not the same data.
-- **No Clerk middleware.** In its development version, `clerkMiddleware()`
-  returns visitors to a very long address, and Amplify's firewall blocks
-  addresses with more than 2,048 characters after the `?`. LendLoop does not
-  need it: Clerk runs in the browser, and every Convex function checks who is
-  calling.
+- **Long addresses are blocked.** Amplify's firewall refuses addresses with more
+  than 2,048 characters after the `?`, and Clerk's development version can return
+  people to one. So the app has no `clerkMiddleware()`, and Google sign-in opens
+  in a popup. The middleware is not needed: Clerk runs in the browser, and every
+  Convex function checks who is calling.
 - **No messages from the live site yet.** n8n runs on one computer and serves the
   development backend. The live site works without it.
 - **Tool pages are slightly slower than they could be.** Amplify renders them on

@@ -14,6 +14,9 @@ export function SignIn({ label, goTo, className }: SignInProps) {
   return (
     <SignInButton
       mode="modal"
+      // A popup keeps this page in place. Coming back by redirect fails on
+      // Amplify, see "Limits" in docs/deploy.md.
+      oauthFlow="popup"
       fallbackRedirectUrl={goTo}
       signUpFallbackRedirectUrl={goTo}
     >
