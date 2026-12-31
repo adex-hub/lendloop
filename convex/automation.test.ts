@@ -298,6 +298,31 @@ describe("overdue reminders", () => {
     expect(await fetchOverdue(t)).toHaveLength(1);
   });
 
+  test("both people and admins see the latest message on the loan", async () => {
+    const { t, owner, borrower, admin, loanId } = await lateLoan();
+    const seen = async () => {
+      const [incoming, mine, all] = await Promise.all([
+        owner.as.query(api.loans.listIncoming, {}),
+        borrower.as.query(api.loans.listMyRequests, {}),
+        admin.as.query(api.admin.listLoans, {
+          paginationOpts: { numItems: 10, cursor: null },
+        }),
+      ]);
+      return [incoming[0], mine[0], all.page[0]].map((loan) => loan.activity);
+    };
+    expect(await seen()).toEqual([null, null, null]);
+
+    await report(t, { loanId, reminderDate: "2027-03-14", outcome: "sent" });
+    setDay("2027-03-15");
+    await report(t, { loanId, reminderDate: "2027-03-15", outcome: "failed" });
+    const latest = {
+      kind: "overdue_reminder",
+      outcome: "failed",
+      at: expect.any(Number),
+    };
+    expect(await seen()).toEqual([latest, latest, latest]);
+  });
+
   test("a failed reminder can be tried again, and success wins", async () => {
     const { t, loanId } = await lateLoan();
     const result = { loanId, reminderDate: "2027-03-14" };

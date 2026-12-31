@@ -63,7 +63,7 @@ Finishing:
   overdue reminders
 - [x] Get a real request notification in Discord, through the tunnel
 - [x] Workflows exported as JSON, with no secrets in them
-- [ ] Bonus: show "Reminder sent 2 days ago" on a loan
+- [x] Bonus: show "Reminder sent 2 days ago" on a loan
 
 ## 5. Put it online
 

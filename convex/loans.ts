@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireUser } from "./lib/auth";
+import { latestActivity, loanActivity } from "./lib/automation";
 import {
   assertBookableRange,
   rangesOverlap,
@@ -29,10 +30,14 @@ const loanSummary = {
   startDate: v.string(),
   endDate: v.string(),
   status: loanStatus,
+  activity: loanActivity,
 };
 
 async function toSummary(ctx: QueryCtx, loan: Doc<"loans">) {
-  const tool = await ctx.db.get("tools", loan.toolId);
+  const [tool, activity] = await Promise.all([
+    ctx.db.get("tools", loan.toolId),
+    latestActivity(ctx, loan._id),
+  ]);
   return {
     _id: loan._id,
     _creationTime: loan._creationTime,
@@ -42,6 +47,7 @@ async function toSummary(ctx: QueryCtx, loan: Doc<"loans">) {
     startDate: loan.startDate,
     endDate: loan.endDate,
     status: loan.status,
+    activity,
   };
 }
 

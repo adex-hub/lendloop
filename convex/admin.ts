@@ -5,6 +5,7 @@ import {
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireAdmin } from "./lib/auth";
+import { latestActivity, loanActivity } from "./lib/automation";
 import { fail } from "./lib/errors";
 import { getListedTool, removeListing } from "./lib/tools";
 import { loanStatus, role } from "./lib/validators";
@@ -72,6 +73,7 @@ export const listLoans = query({
       startDate: v.string(),
       endDate: v.string(),
       status: loanStatus,
+      activity: loanActivity,
     }),
   ),
   handler: async (ctx, { paginationOpts }) => {
@@ -82,10 +84,11 @@ export const listLoans = query({
       .paginate(paginationOpts);
     const page = await Promise.all(
       result.page.map(async (loan) => {
-        const [tool, owner, borrower] = await Promise.all([
+        const [tool, owner, borrower, activity] = await Promise.all([
           ctx.db.get("tools", loan.toolId),
           ctx.db.get("users", loan.ownerId),
           ctx.db.get("users", loan.borrowerId),
+          latestActivity(ctx, loan._id),
         ]);
         return {
           _id: loan._id,
@@ -96,6 +99,7 @@ export const listLoans = query({
           startDate: loan.startDate,
           endDate: loan.endDate,
           status: loan.status,
+          activity,
         };
       }),
     );
