@@ -9,6 +9,7 @@ import {
   todayAroundTheWorld,
 } from "./lib/dates";
 import { fail } from "./lib/errors";
+import { assertNotTooMany } from "./lib/limits";
 import {
   assertNotBooked,
   changeLoanStatus,
@@ -125,6 +126,7 @@ export const request = mutation({
       );
     }
 
+    await assertNotTooMany(ctx, "requestLoan", user._id);
     return await createRequest(ctx, {
       toolId,
       ownerId: tool.ownerId,

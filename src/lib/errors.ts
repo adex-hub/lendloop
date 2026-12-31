@@ -80,6 +80,11 @@ export function describeError(error: unknown, action: Action): ErrorCopy {
         title: "This tool is on loan or booked",
         body: "Mark the loan returned, or cancel it if it hasn’t started. Then remove the listing.",
       };
+    case "TOO_MANY":
+      return {
+        title: "That’s a lot in one hour",
+        body: `${message} Wait a few minutes, then try again.`,
+      };
     default:
       return {
         title: "That didn’t go through",

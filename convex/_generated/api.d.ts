@@ -17,6 +17,7 @@ import type * as lib_automation from "../lib/automation.js";
 import type * as lib_dates from "../lib/dates.js";
 import type * as lib_demoData from "../lib/demoData.js";
 import type * as lib_errors from "../lib/errors.js";
+import type * as lib_limits from "../lib/limits.js";
 import type * as lib_loans from "../lib/loans.js";
 import type * as lib_signing from "../lib/signing.js";
 import type * as lib_tools from "../lib/tools.js";
@@ -41,6 +42,7 @@ declare const fullApi: ApiFromModules<{
   "lib/dates": typeof lib_dates;
   "lib/demoData": typeof lib_demoData;
   "lib/errors": typeof lib_errors;
+  "lib/limits": typeof lib_limits;
   "lib/loans": typeof lib_loans;
   "lib/signing": typeof lib_signing;
   "lib/tools": typeof lib_tools;
@@ -78,4 +80,5 @@ export declare const internal: FilterApi<
 
 export declare const components: {
   notificationPool: import("@convex-dev/workpool/_generated/component.js").ComponentApi<"notificationPool">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };

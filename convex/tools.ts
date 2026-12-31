@@ -8,6 +8,7 @@ import { mutation, query, type QueryCtx } from "./_generated/server";
 import { requireUser } from "./lib/auth";
 import { assertIsoDate, isBooked, toIsoDate } from "./lib/dates";
 import { fail } from "./lib/errors";
+import { assertNotTooMany } from "./lib/limits";
 import { getActiveLoans } from "./lib/loans";
 import { getListedTool, removeListing } from "./lib/tools";
 import { toolCategory, toolCondition, toolPicture } from "./lib/validators";
@@ -215,6 +216,7 @@ export const create = mutation({
   returns: v.id("tools"),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
+    await assertNotTooMany(ctx, "listTool", user._id);
     return await ctx.db.insert("tools", {
       ...cleanToolFields(args),
       ownerId: user._id,

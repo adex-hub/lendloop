@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import rateLimiter from "@convex-dev/rate-limiter/test";
 import workpool from "@convex-dev/workpool/test";
 import { convexTest } from "convex-test";
 import { expect, vi } from "vitest";
@@ -23,6 +24,7 @@ export function createBackend() {
   setDay(TODAY);
   const t = convexTest(schema, modules);
   workpool.register(t, "notificationPool");
+  rateLimiter.register(t);
   return t;
 }
 
