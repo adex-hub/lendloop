@@ -29,7 +29,7 @@ export function Header() {
     <>
       <header className="border-b border-line">
         <div className="mx-auto max-w-300 px-4 md:px-5 flex min-h-14.5 items-center gap-7 md:min-h-17">
-          <Link className="flex-none" href="/">
+          <Link className="flex min-h-11 flex-none items-center" href="/">
             <Logo />
           </Link>
           <Authenticated>

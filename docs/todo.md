@@ -19,7 +19,7 @@ finished and checked.
 - [x] Demo data that can be added and removed
 - [x] Logo, favicon and home screen icon
 - [x] Command guide
-- [ ] New home page headline, since the motto is now under the logo
+- [x] Show the motto once, as the home page headline
 - [ ] Trusted Lender icon that doesn't look like an identity check
 - [x] Try the admin pages with a real admin account
 

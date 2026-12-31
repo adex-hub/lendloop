@@ -29,10 +29,6 @@ export function Logo() {
         </svg>
         p
       </span>
-      {/* Between phone and laptop widths the menu needs this room. */}
-      <span className="mt-1.5 block text-[11px]/none font-medium whitespace-nowrap text-soft md:max-lg:hidden">
-        Borrow what you need. Lend what you don’t.
-      </span>
     </span>
   );
 }
