@@ -3,8 +3,9 @@
 A neighborhood tool-lending board: list tools you are willing to lend, and
 request to borrow from your neighbors.
 
-The data model, permission rules, sign-in and screens are in place; the n8n
-automations come next. [docs/todo.md](docs/todo.md) lists what is left.
+Requests and overdue loans also send messages through n8n; see
+[docs/automations.md](docs/automations.md). [docs/todo.md](docs/todo.md) lists
+what is left.
 
 ## Setup
 
@@ -49,6 +50,9 @@ accounts, and Node 22 or later.
 Everything else you may need to run, such as making someone an admin, is in
 [docs/commands.md](docs/commands.md).
 
+The app works without n8n and then sends no messages. To add it, follow
+[docs/automations.md](docs/automations.md).
+
 ## Demo data
 
 An empty board is hard to try out. This adds six neighbors, about 30 tools and
@@ -88,8 +92,10 @@ such as `feat: add borrow requests`. A Git hook rejects anything else.
 
 - `convex/schema.ts`: the tables and why they look the way they do
 - `convex/*.ts`: functions the app can call, grouped by who uses them
+- `convex/http.ts`: the two addresses n8n calls
 - `convex/lib/`: shared rules (sign-in and admin checks, dates, bookings)
 - `convex/auth.config.ts`: which sign-in provider the backend trusts
 - `src/app/`: the routes; everything under `(member)` needs a sign-in
 - `src/components/`: the screens and the pieces they share
 - `src/lib/`: dates, loan stages, error messages and small hooks
+- `n8n/`: Docker setup and the exported workflows

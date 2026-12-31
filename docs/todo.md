@@ -34,32 +34,33 @@ finished and checked.
 Setup:
 
 - [x] Install Docker Desktop
-- [ ] Choose where notifications go: a Discord channel or a logged mock
-- [ ] `docker-compose` file that starts n8n
-- [ ] A safe way for Convex, which runs online, to reach n8n on this computer
+- [x] Choose where notifications go: a Discord channel
+- [x] `docker-compose` file that starts n8n
+- [x] A safe way for Convex, which runs online, to reach n8n on this computer
 
 Request notification:
 
-- [ ] Convex calls n8n when a request is created or changes status
-- [ ] The call is signed, and n8n refuses a wrong signature
-- [ ] n8n notifies the right person, using only the fields it needs
+- [x] Convex calls n8n when a request is created or changes status
+- [x] The call is signed, and n8n refuses a wrong signature
+- [x] n8n notifies the right person, using only the fields it needs
 
 Overdue reminders:
 
-- [ ] Convex endpoint that lists overdue loans, for n8n only
-- [ ] Daily workflow that reminds each borrower
-- [ ] n8n reports the result back to Convex, signed
-- [ ] Reporting the same result twice saves it once and sends no second reminder
+- [x] Convex endpoint that lists overdue loans, for n8n only
+- [x] Daily workflow that reminds each borrower
+- [x] n8n reports the result back to Convex, signed
+- [x] Reporting the same result twice saves it once and sends no second reminder
 
 When things go wrong:
 
-- [ ] Failed steps are retried
-- [ ] An error workflow makes every failed run visible
-- [ ] Try it with n8n switched off, a wrong signature and a repeated call
+- [x] Failed steps are retried
+- [x] An error workflow makes every failed run visible
+- [x] Try it with n8n switched off, a wrong signature and a repeated call
 
 Finishing:
 
-- [ ] Workflows exported as JSON, with no secrets in them
+- [ ] Set it up with your own n8n, Discord and tunnel ([steps](automations.md))
+- [x] Workflows exported as JSON, with no secrets in them
 - [ ] Bonus: show "Reminder sent 2 days ago" on a loan
 
 ## 5. Put it online
